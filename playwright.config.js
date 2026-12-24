@@ -1,0 +1,27 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Playwright config for SkillTrack end-to-end tests.
+// The capture script (e2e/capture.mjs) is run separately with `npm run capture`.
+export default defineConfig({
+  testDir: './e2e',
+  testIgnore: ['**/capture.mjs', '**/routes.mjs'],
+  fullyParallel: false,
+  workers: 1,
+  reporter: [['list']],
+  use: {
+    baseURL: 'http://localhost:5173',
+    trace: 'retain-on-failure',
+  },
+  webServer: {
+    command: 'npm run dev -- --port 5173 --strictPort',
+    url: 'http://localhost:5173',
+    reuseExistingServer: true,
+    timeout: 120000,
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
+});

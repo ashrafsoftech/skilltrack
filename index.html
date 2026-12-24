@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SkillTrack</title>
+    <script>
+      /*
+       * Pre-paint theme script.
+       * It runs before the page paints so the correct theme is shown immediately.
+       * It ONLY reads the skilltrack:theme mirror written by the storage adapter,
+       * and wraps every storage access (including obtaining window.localStorage)
+       * in try/catch. If anything fails it falls back safely to System.
+       */
+      (function () {
+        try {
+          var preference = 'system';
+
+          try {
+            var storage = window.localStorage;
+            var mirror = storage.getItem('skilltrack:theme');
+            if (mirror === 'light' || mirror === 'dark' || mirror === 'system') {
+              preference = mirror;
+            }
+          } catch (error) {
+            // Storage is blocked or unreadable: stay on System.
+          }
+
+          var prefersDark = false;
+          try {
+            prefersDark = Boolean(
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            );
+          } catch (error) {
+            prefersDark = false;
+          }
+
+          var resolved =
+            preference === 'system' ? (prefersDark ? 'dark' : 'light') : preference;
+
+          var root = document.documentElement;
+          root.setAttribute('data-theme', resolved);
+          root.style.colorScheme = resolved;
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.style.colorScheme = 'light';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

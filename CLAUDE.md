@@ -6,11 +6,11 @@ These rules apply to this project only. The owner's global `CLAUDE.md` and the `
 
 Before starting work, read:
 
-- `PRODUCT.md` — what SkillTrack is.
-- `FEATURES.md` — requirements and priorities.
-- `DESIGN_BRIEF.md` — how it should look.
-- `TECHNICAL_PLAN.md` — the approved architecture and phases.
-- The instruction file for the current phase (`PHASE_0_INSTRUCTIONS.md`, and so on).
+- `docs/planning/PRODUCT.md` — what SkillTrack is.
+- `docs/planning/FEATURES.md` — requirements and priorities.
+- `docs/planning/DESIGN_BRIEF.md` — how it should look.
+- `docs/planning/TECHNICAL_PLAN.md` — the approved architecture and phases.
+- The instruction file for the current phase (`docs/planning/PHASE_0_INSTRUCTIONS.md`, and so on).
 
 If these documents conflict with each other or with this file, stop and ask the owner. Do not guess or silently choose one interpretation.
 
@@ -49,7 +49,7 @@ At the end of each phase, stop and report what was completed, what was tested, a
 - **Claude Code may edit freely:** source code under `src/`, `public/`, `index.html`, configuration files (such as `package.json` and `vite.config.*`), `e2e/` tests, `captures/` and `.gitignore`. All edits must remain within the approved phase and requirements.
 - **Claude Code creates and maintains:** `PLAN.md`, `README.md` and `docs/LEARNING_NOTES.md`.
 - **Claude Code never writes or edits:** `DESIGN.md` and `REVIEW.md`. These belong to the global design and review scripts. If Gemini design is unavailable, stop and ask the owner rather than writing `DESIGN.md` yourself. `REVIEW.md` is conditional: the review script may not produce one for every result, so never assume it exists.
-- **Claude Code never overwrites or deletes without the owner's approval:** `PRODUCT.md`, `FEATURES.md`, `DESIGN_BRIEF.md`, `TECHNICAL_PLAN.md`, the current phase's instruction file and this file.
+- **Claude Code never overwrites or deletes without the owner's approval:** `docs/planning/PRODUCT.md`, `docs/planning/FEATURES.md`, `docs/planning/DESIGN_BRIEF.md`, `docs/planning/TECHNICAL_PLAN.md`, the current phase's instruction file in `docs/planning/`, and this file.
 - **There is no project-level `WORKFLOW.md`.** The owner's global `WORKFLOW.md`, located outside this project at `C:\Users\ADMIN\.claude\workflow\WORKFLOW.md`, already applies automatically. Do not create one here or copy the global one into this project.
 - The global `CLAUDE.md`, global `WORKFLOW.md` and the scripts they name are read-only from this project. Never modify, copy or move them.
 

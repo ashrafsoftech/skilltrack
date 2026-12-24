@@ -1,0 +1,274 @@
+/* Zod schemas for SkillTrack's saved data.
+   These schemas are the single source of truth for the persisted data shape.
+   The JSDoc @typedef blocks let editors show hints while keeping plain JavaScript. */
+
+import { z } from 'zod';
+
+// The schema version this app writes. Future migrations upgrade older data to it.
+export const CURRENT_SCHEMA_VERSION = 1;
+
+const id = z.string().min(1);
+const nullableId = id.nullable();
+// Date-only fields are "YYYY-MM-DD" strings in the user's local calendar,
+// which avoids time-zone bugs when deciding whether a task is overdue.
+const dateOnly = z.iso.date();
+const nullableDateOnly = dateOnly.nullable();
+// Timestamps are full ISO strings, for example "2026-12-24T20:15:00.000Z".
+const timestamp = z.iso.datetime();
+const nullableTimestamp = timestamp.nullable();
+
+/**
+ * @typedef {Object} Plan
+ * @property {string} id
+ * @property {string} title
+ * @property {string} description
+ * @property {string} category
+ * @property {string} startDate
+ * @property {string|null} targetDate
+ * @property {'active'|'completed'} status
+ * @property {string|null} sourceRoadmapId
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ */
+export const planSchema = z.object({
+  id,
+  title: z.string().min(1),
+  description: z.string(),
+  category: z.string(),
+  startDate: dateOnly,
+  targetDate: nullableDateOnly,
+  status: z.enum(['active', 'completed']),
+  sourceRoadmapId: nullableId,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+/**
+ * @typedef {Object} Skill
+ * @property {string} id
+ * @property {string} planId
+ * @property {string} title
+ * @property {string} description
+ * @property {number} order
+ * @property {boolean} completed
+ * @property {string|null} completedAt
+ * @property {string|null} targetDate
+ */
+export const skillSchema = z.object({
+  id,
+  planId: id,
+  title: z.string().min(1),
+  description: z.string(),
+  order: z.number(),
+  completed: z.boolean(),
+  completedAt: nullableTimestamp,
+  targetDate: nullableDateOnly,
+});
+
+/**
+ * @typedef {Object} Topic
+ * @property {string} id
+ * @property {string} skillId
+ * @property {string} title
+ * @property {number} order
+ * @property {boolean} completed
+ * @property {string|null} completedAt
+ */
+export const topicSchema = z.object({
+  id,
+  skillId: id,
+  title: z.string().min(1),
+  order: z.number(),
+  completed: z.boolean(),
+  completedAt: nullableTimestamp,
+});
+
+// A topic link requires a skill link, and a skill link requires a plan link.
+// The remaining rule (the skill belongs to that plan) is kept true by actions.
+function addLinkHierarchyIssues(value, context) {
+  if (value.topicId !== null && value.skillId === null) {
+    context.addIssue({
+      code: 'custom',
+      path: ['topicId'],
+      message: 'A topic link requires a skill link.',
+    });
+  }
+  if (value.skillId !== null && value.planId === null) {
+    context.addIssue({
+      code: 'custom',
+      path: ['skillId'],
+      message: 'A skill link requires a plan link.',
+    });
+  }
+}
+
+/**
+ * @typedef {Object} Task
+ * @property {string} id
+ * @property {string} title
+ * @property {string} description
+ * @property {string|null} dueDate
+ * @property {'low'|'medium'|'high'} priority
+ * @property {'pending'|'completed'} status
+ * @property {string|null} completedAt
+ * @property {string|null} planId
+ * @property {string|null} skillId
+ * @property {string|null} topicId
+ * @property {string|null} projectId
+ * @property {string} createdAt
+ */
+export const taskSchema = z
+  .object({
+    id,
+    title: z.string().min(1),
+    description: z.string(),
+    dueDate: nullableDateOnly,
+    priority: z.enum(['low', 'medium', 'high']),
+    status: z.enum(['pending', 'completed']),
+    completedAt: nullableTimestamp,
+    planId: nullableId,
+    skillId: nullableId,
+    topicId: nullableId,
+    projectId: nullableId,
+    createdAt: timestamp,
+  })
+  .superRefine(addLinkHierarchyIssues);
+
+/**
+ * @typedef {Object} Resource
+ * @property {string} id
+ * @property {string} title
+ * @property {'video'|'article'|'documentation'|'tutorial'|'note'} type
+ * @property {string|null} url
+ * @property {string} description
+ * @property {string|null} planId
+ * @property {string|null} skillId
+ * @property {string|null} topicId
+ * @property {'saved'|'completed'} status
+ * @property {string} createdAt
+ */
+export const resourceSchema = z
+  .object({
+    id,
+    title: z.string().min(1),
+    type: z.enum(['video', 'article', 'documentation', 'tutorial', 'note']),
+    url: z.string().nullable(),
+    description: z.string(),
+    planId: nullableId,
+    skillId: nullableId,
+    topicId: nullableId,
+    status: z.enum(['saved', 'completed']),
+    createdAt: timestamp,
+  })
+  .superRefine((value, context) => {
+    addLinkHierarchyIssues(value, context);
+    // A URL is required for every resource type except personal notes.
+    if (value.type !== 'note' && (value.url === null || value.url.trim() === '')) {
+      context.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: 'A URL is required for non-note resources.',
+      });
+    }
+  });
+
+/**
+ * @typedef {Object} Project
+ * @property {string} id
+ * @property {string} title
+ * @property {string} description
+ * @property {string} startDate
+ * @property {string|null} targetDate
+ * @property {'planned'|'in-progress'|'on-hold'|'completed'} status
+ * @property {string[]} technologies
+ * @property {string|null} repoUrl
+ * @property {string|null} liveUrl
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ */
+export const projectSchema = z.object({
+  id,
+  title: z.string().min(1),
+  description: z.string(),
+  startDate: dateOnly,
+  targetDate: nullableDateOnly,
+  status: z.enum(['planned', 'in-progress', 'on-hold', 'completed']),
+  technologies: z.array(z.string()),
+  repoUrl: z.string().nullable(),
+  liveUrl: z.string().nullable(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+/**
+ * @typedef {Object} ActivityEntry
+ * @property {string} id
+ * @property {string} type
+ * @property {string} entityType
+ * @property {string} entityId
+ * @property {string} label
+ * @property {string} timestamp
+ */
+export const activitySchema = z.object({
+  id,
+  type: z.string().min(1),
+  entityType: z.string().min(1),
+  entityId: id,
+  label: z.string(),
+  timestamp,
+});
+
+/**
+ * @typedef {Object} Settings
+ * @property {'system'|'light'|'dark'} theme
+ * @property {{ name: string }} profile
+ * @property {{ target: number }} weeklyGoal
+ * @property {{ enabled: boolean }} reminders
+ * @property {Object} learningPreferences
+ */
+export const settingsSchema = z.object({
+  theme: z.enum(['system', 'light', 'dark']),
+  profile: z.object({
+    name: z.string(),
+  }),
+  weeklyGoal: z.object({
+    target: z.number().int().min(0),
+  }),
+  reminders: z.object({
+    enabled: z.boolean(),
+  }),
+  // Reserved for later phases; an empty object for now.
+  learningPreferences: z.object({}),
+});
+
+/**
+ * @typedef {Object} AppData
+ * @property {Plan[]} plans
+ * @property {Skill[]} skills
+ * @property {Topic[]} topics
+ * @property {Task[]} tasks
+ * @property {Resource[]} resources
+ * @property {Project[]} projects
+ * @property {ActivityEntry[]} activity
+ * @property {Settings} settings
+ */
+export const appDataSchema = z.object({
+  plans: z.array(planSchema),
+  skills: z.array(skillSchema),
+  topics: z.array(topicSchema),
+  tasks: z.array(taskSchema),
+  resources: z.array(resourceSchema),
+  projects: z.array(projectSchema),
+  activity: z.array(activitySchema),
+  settings: settingsSchema,
+});
+
+// Only the envelope is validated before migration: a positive whole schemaVersion
+// and a plain object for data. Inner data is checked later against the current schema.
+export const envelopeSchema = z.object({
+  schemaVersion: z.number().int().min(1),
+  data: z.custom(
+    (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+    'data must be an object'
+  ),
+});
