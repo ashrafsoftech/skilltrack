@@ -14,7 +14,7 @@ export function Sidebar() {
         aria-label="Main navigation"
         className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
       >
-        <NavLinks />
+        <NavLinks pinSecondary />
       </nav>
     </aside>
   );

@@ -272,3 +272,67 @@ export const envelopeSchema = z.object({
     'data must be an object'
   ),
 });
+
+// ---------------------------------------------------------------------------
+// Phase 1 input validation
+// The same schemas validate store action input and drive inline form errors.
+// Dates are compared as "YYYY-MM-DD" calendar strings, never with new Date().
+// ---------------------------------------------------------------------------
+
+const titleInput = z.string().trim().min(1, 'Title is required.');
+const categoryInput = z.string().trim().min(1, 'Category is required.');
+const friendlyDate = z.iso.date({ error: 'Enter a valid date (YYYY-MM-DD).' });
+const optionalDateInput = z
+  .union([friendlyDate, z.literal(''), z.null()])
+  .transform((value) => (value === '' || value === null ? null : value))
+  .default(null);
+
+function addPlanDateIssue(value, context) {
+  if (value.targetDate !== null && value.targetDate < value.startDate) {
+    context.addIssue({
+      code: 'custom',
+      path: ['targetDate'],
+      message: 'Target date must be on or after the start date.',
+    });
+  }
+}
+
+// Full plan fields: validates create input and the merged result of an update.
+export const planFieldsSchema = z
+  .object({
+    title: titleInput,
+    description: z.string(),
+    category: categoryInput,
+    startDate: friendlyDate,
+    targetDate: optionalDateInput,
+    status: z.enum(['active', 'completed']),
+  })
+  .superRefine(addPlanDateIssue);
+
+export const planCreateInputSchema = z
+  .object({
+    title: titleInput,
+    description: z.string().optional().default(''),
+    category: categoryInput,
+    startDate: friendlyDate,
+    targetDate: optionalDateInput,
+  })
+  .superRefine(addPlanDateIssue);
+
+export const skillCreateInputSchema = z.object({
+  title: titleInput,
+  description: z.string().optional().default(''),
+  targetDate: optionalDateInput,
+});
+
+// Only these skill fields are editable; completion fields change only through
+// syncSkillCompletion.
+export const skillEditableFieldsSchema = z.object({
+  title: titleInput,
+  description: z.string(),
+  targetDate: optionalDateInput,
+});
+
+export const topicInputSchema = z.object({
+  title: titleInput,
+});

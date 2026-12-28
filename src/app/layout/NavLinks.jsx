@@ -31,16 +31,24 @@ function NavItem({ item, mobile, onNavigate }) {
   );
 }
 
-export function NavLinks({ mobile = false, onNavigate }) {
+export function NavLinks({ mobile = false, onNavigate, pinSecondary = false }) {
   return (
     <>
-      {PRIMARY_NAV_ITEMS.map((item) => (
-        <NavItem key={item.to} item={item} mobile={mobile} onNavigate={onNavigate} />
-      ))}
-      <div className="mx-2 my-2 h-px bg-border" role="separator" />
-      {SECONDARY_NAV_ITEMS.map((item) => (
-        <NavItem key={item.to} item={item} mobile={mobile} onNavigate={onNavigate} />
-      ))}
+      <div className="flex flex-col gap-1">
+        {PRIMARY_NAV_ITEMS.map((item) => (
+          <NavItem key={item.to} item={item} mobile={mobile} onNavigate={onNavigate} />
+        ))}
+      </div>
+      <div
+        className={
+          pinSecondary ? 'mt-auto flex flex-col gap-1 pt-2' : 'flex flex-col gap-1'
+        }
+      >
+        <div className="mx-2 my-2 h-px bg-border" role="separator" />
+        {SECONDARY_NAV_ITEMS.map((item) => (
+          <NavItem key={item.to} item={item} mobile={mobile} onNavigate={onNavigate} />
+        ))}
+      </div>
     </>
   );
 }

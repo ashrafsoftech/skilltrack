@@ -242,3 +242,215 @@ Monday. The weekly goal and Progress chart in later phases will both use it.
 **Concept:** Unit tests check pure logic quickly and deterministically. Browser
 tests check real rendering, keyboard behaviour and localStorage in a real
 browser. Both are needed.
+
+## Phase 1 — Learning Core
+
+Phase 1 turns the learned data model into real pages: learning plans, skills,
+topics, the three curated roadmaps, calculated progress and activity entries.
+This section explains the new pieces and how they connect.
+
+### 1. Data flow: component → store method → pure action
+
+Every user action follows the same path:
+
+1. A component calls a store method such as `store.getState().createPlan(values)`
+   through the `useAppStore` hook.
+2. The store method calls a **pure function** in `src/store/actions/` (for example
+   `createPlan(data, input, now)` in `plans.js`). A pure function receives the
+   current data, returns a **new** data object and never changes its inputs or
+   touches the DOM/localStorage.
+3. The store stores the new data object with `set({ data: nextData })`.
+4. The Phase 0 subscription notices `data` changed and calls `adapter.save()`,
+   so persistence, validation and backup keep working exactly as before.
+
+The action files are grouped by entity: `plans.js`, `skills.js`, `topics.js` and
+`activity.js`. `actionUtils.js` removes `undefined` keys from update objects so
+an update never accidentally clears a field.
+
+**Concept:** React state updates should be immutable — create new objects and
+arrays instead of mutating old ones. That makes change detection (`state.data !==
+previous.data`) simple and reliable.
+
+### 2. `syncSkillCompletion` — one place for completion rules
+
+Skill completion is subtle, so it lives in one pure function:
+`src/lib/skillCompletion.js` exports `syncSkillCompletion(skill, topics, now, action)`.
+
+- `now` is passed in by the calling action (for example the store method creates
+  one ISO timestamp per call). The function never reads the clock itself, so a
+  test can pass a fixed timestamp and assert the exact `completedAt` value.
+- The return value is `{ skill, topics }` with new objects; inputs are untouched.
+- **Case A — no topics (simple tracking):** the skill’s own checkbox toggles
+  `completed` and sets or clears `completedAt`.
+- **Case B — one or more topics (detailed tracking):** the skill is complete only
+  when every topic is complete.
+  - Completing the last incomplete topic completes the skill with `now`.
+  - Un-completing any topic on a complete skill clears the skill’s `completedAt`.
+  - Ticking an incomplete skill marks all topics complete; topics that were
+    already complete keep their original `completedAt`.
+  - Unticking a complete skill clears all topics and their `completedAt`.
+  - Adding a topic to a complete skill makes the skill incomplete.
+  - Deleting the last incomplete topic completes the skill with `now`.
+- **Case C — deleting the last remaining topic:** the skill keeps its current
+  `completed`/`completedAt` exactly; its own checkbox becomes authoritative again.
+
+The optional fourth argument `action` (`'sync'` by default, `'toggle-skill'` for
+`toggleSkillComplete`) exists because the same input can mean two different
+things: “the user ticked the skill” must complete every topic, while “a topic was
+added” must leave an incomplete skill incomplete. Passing the intent keeps all
+completion rules inside this single function; actions never set `completed` or
+`completedAt` themselves.
+
+Every action that changes a skill or its topics calls this function:
+`createTopic`, `deleteTopic`, `toggleTopicComplete` and `toggleSkillComplete`.
+
+### 3. Selectors — progress is calculated, never stored
+
+`src/lib/selectors.js` contains pure functions:
+
+- `getSkillProgress(skill, topics)` returns `0` or `1` for a skill with no
+  topics, otherwise completed topics ÷ total topics.
+- `getPlanProgress(plan, skills, allTopics)` averages the progress of that
+  plan’s skills and returns a whole percentage. With no skills it returns
+  `null`, so the UI shows “No skills yet” instead of a misleading `0%`.
+
+Because progress is calculated from saved data on every render, it can never
+fall out of sync with checkboxes or topics.
+
+**Concept:** derived state. If a value can be computed from existing state,
+compute it during render instead of storing a second copy that could drift.
+
+### 4. Validation with Zod
+
+`src/storage/schema.js` now also exports input schemas used by both forms and
+store actions:
+
+- `planFieldsSchema` (all plan fields) and `planCreateInputSchema`
+- `skillCreateInputSchema` and `skillEditableFieldsSchema`
+- `topicInputSchema`
+
+Rules: titles and categories must be non-empty after trimming, dates must be
+valid `"YYYY-MM-DD"` strings, and a plan target date must be on or after its
+start date. Two date strings are compared directly (`targetDate < startDate`);
+because zero-padded ISO dates sort correctly as text, this avoids time-zone bugs
+that `new Date(dateString)` can introduce near midnight.
+
+`updatePlan` merges `{ ...currentPlan, ...changes }` and validates the **whole**
+result before writing anything. Changing only `startDate` to a date after an
+existing untouched `targetDate` is therefore rejected and the saved plan stays
+unchanged. Forms use `src/lib/validation.js` (`validateForm`) to turn Zod errors
+into `{ field: message }` maps for inline messages; the action validates again
+as the source of truth.
+
+### 5. Roadmaps and safe copying
+
+`src/data/roadmaps.js` contains the three curated roadmaps (Frontend
+Development, Backend Development, UI/UX Design) as static data. A small
+`deepFreeze` helper recursively freezes the array, objects and nested arrays so
+accidental changes throw. `getRoadmapById` looks one up.
+
+`createPlanFromRoadmap(data, roadmap, now)` in `plans.js` copies the roadmap into
+a user-owned plan:
+
+- new plan ID and new IDs for every skill and topic
+- every copied skill and topic starts `completed: false`, `completedAt: null`
+- plan fields: `sourceRoadmapId: roadmap.id`, `startDate: getTodayString(new Date(now))`,
+  `targetDate: null`, `status: 'active'`
+- exactly one `plan-created` activity entry, written directly (not by looping
+  over `createSkill`/`createTopic`)
+- skills and topics are built as new objects, so editing the copy can never
+  change the frozen roadmap. Unit tests edit the copy and compare the roadmap
+  snapshot before and after.
+
+### 6. Ordering, cascades and activity
+
+- **Ordering:** a new skill or topic gets `max(existing sibling order) + 1`, or
+  `0` when there are none. Deleting never renumbers siblings; gaps are fine.
+  Pages sort by `order` while rendering — stored order values are not rewritten.
+- **Cascades:** deleting a plan removes its skills and topics; deleting a skill
+  removes its topics. Phase 1 has no tasks or resources yet, so no speculative
+  cleanup code exists for them. Activity entries are always kept unchanged
+  because their labels are plain text.
+- **Development integrity check:** `assertNoDanglingReferences(data)` in
+  `integrity.js` runs `findDanglingReferences` after each action and throws in
+  development if a parent-child link were broken. It is not a load-time gate.
+- **Activity logging:** only `plan-created`, `skill-completed` and
+  `topic-completed` are logged, with plain-text labels such as
+  `Completed topic: Flexbox and Grid`. Edits, status changes, un-completions and
+  deletes do not add entries. Toggling a skill with topics logs newly completed
+  topics and the skill completion; unticking logs nothing.
+
+### 7. Shared components and accessibility
+
+- `Button` / `ButtonLink` share `buttonStyles.js` (primary, secondary, ghost,
+  danger, danger-ghost; sizes including compact controls and icon buttons).
+- `Modal` renders through `createPortal` into `document.body`, sets `inert` on
+  `#root` while open, traps Tab/Shift+Tab, closes on Escape or backdrop click,
+  and restores focus to the element that opened it. An optional
+  `initialFocusRef` lets forms focus their first input and ConfirmDialog focus
+  Cancel.
+- `ConfirmDialog` sits on `Modal` and shows a danger icon; every delete message
+  from `deleteMessages.js` states what will be removed and what will be kept.
+- Form controls (`TextInput`, `TextAreaInput`, `SelectInput`, `DateInput`) wrap
+  `FormField`, which renders the label, required marker, hint and an error line
+  with an icon and text (never colour alone). Inputs set `aria-invalid` and
+  `aria-describedby`.
+- `ProgressBar` shows a real percentage and switches to success colour at 100%;
+  a `null` value shows a dashed placeholder and “No skills yet”.
+- `StatusBadge` and `CategoryPill` pair colour with text (and an icon for plan
+  status), so status is never communicated by colour only.
+- `Toast` uses `useToast`: a small hook that shows a feedback message for four
+  seconds and clears the timer when the page unmounts. Messages can also arrive
+  through router `state` after navigating away from a deleted plan or added
+  roadmap.
+- `ThemeToggle` is a real top-bar control that sets the manual Light or Dark
+  preference through the existing `setTheme` action. System remains the default
+  until the user clicks it.
+
+**Concept:** React portals let a dialog live outside the page’s DOM tree while
+still being part of the same React component tree. Marking the background
+`inert` plus trapping Tab makes a custom modal behave like a native dialog.
+
+### 8. How the pages connect to the store
+
+- **My Learning (`MyLearningPage.jsx`)** reads `plans`, `skills` and `topics`
+  with separate `useAppStore(selector)` calls, filters them locally with a
+  `useState` filter, and opens `PlanFormModal` or `ConfirmDialog` for actions.
+  `PlanCard` uses a stretched title link so the whole card opens the plan while
+  the Edit/Delete buttons remain separate, accessible buttons.
+- **Explore Roadmaps (`RoadmapsPage.jsx`)** maps the frozen `ROADMAPS` to
+  `RoadmapCard` and calls `createPlanFromRoadmap`; the toast confirms the copy
+  without leaving the page.
+- **Roadmap Preview (`RoadmapPreviewPage.jsx`)** uses `useParams` to read
+  `roadmapId`. “Add to My Learning” creates the plan and calls `navigate` to its
+  Learning Details page with a toast message in router state. An unknown ID shows
+  an empty state instead of a blank page.
+- **Learning Details (`LearningDetailsPage.jsx`)** reads `planId`, finds the plan
+  and shows a clear “Plan not found” state if it is missing. It sorts skills and
+  topics by `order`, keeps expanded skill IDs in local `useState`, and passes
+  callbacks to `SkillCard`. Skill and topic forms use the same modal components,
+  and every delete uses `ConfirmDialog` with the text from `deleteMessages.js`.
+- **SkillCard** puts the expand chevron, checkbox and skill title on line 1 and
+  groups the progress pill with Add Topic/Edit/Delete on line 2 on mobile
+  (`flex-col lg:flex-row`), matching the responsive design. On desktop topic
+  Edit/Delete icons appear on hover/focus-within; on touch screens they are
+  always visible.
+
+### 9. Tests added in Phase 1
+
+- **Vitest:** `skillCompletion.test.js` (one test per transition row plus case C
+  and determinism), `selectors.test.js`, `inputValidation.test.js`,
+  `roadmaps.test.js`, actions tests for plans/skills/topics/activity, and a store
+  integration test covering persistence, rejected updates and newer-version
+  protection. Total: 155 unit tests across 15 files (Phase 0's 59 unchanged).
+- **Playwright:** `learning-plans.spec.js`, `roadmaps.spec.js`,
+  `learning-details.spec.js` and `phase1-layout.spec.js` cover plan create/edit/
+  delete and persistence, inline validation, roadmap add and immutability, skill
+  expansion and topic toggles, simple tracking, delete confirmation wording and
+  case C preservation, manual plan completion, no console errors and no
+  overflow at 1440px/390px in Light and Dark. Total: 70 browser tests including
+  Phase 0's 50.
+
+**Concept:** pure action functions and selectors are easy to test in Node
+without a browser; Playwright then checks that the components, keyboard
+behaviour and persistence work together in a real browser.

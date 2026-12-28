@@ -9,6 +9,7 @@
   --bg: #F8FAFC;
   --surface: #FFFFFF;
   --surface-muted: #F1F5F9;
+  --surface-elevated: #FFFFFF;
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
 
@@ -36,6 +37,7 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 [data-theme='dark'] {
@@ -44,6 +46,7 @@
   --bg: #0B0F19;
   --surface: #111827;
   --surface-muted: #1E293B;
+  --surface-elevated: #1F2937;
   --border: #1F2937;
   --border-strong: #334155;
 
@@ -64,4 +67,5 @@
 
   --overlay: rgba(15, 23, 42, 0.5);
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.3);
 }

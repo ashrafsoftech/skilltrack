@@ -4,6 +4,7 @@
 
 import { Link, useLocation } from 'react-router';
 import { Menu } from 'lucide-react';
+import { ThemeToggle } from '../../components/ThemeToggle.jsx';
 import { getRouteMatch } from '../routeConfig.js';
 import { useAppStore } from '../../store/useAppStore.js';
 
@@ -33,7 +34,7 @@ export function TopBar({ menuButtonRef }) {
         ) : (
           <span className="text-base font-semibold text-fg">{match.title}</span>
         )}
-        <div />
+        <ThemeToggle />
       </div>
 
       {/* Mobile top bar */}
@@ -49,7 +50,10 @@ export function TopBar({ menuButtonRef }) {
         >
           <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
-        <span className="truncate text-base font-semibold text-fg">{match.title}</span>
+        <span className="min-w-0 flex-1 truncate text-base font-semibold text-fg">
+          {match.title}
+        </span>
+        <ThemeToggle />
       </div>
     </header>
   );

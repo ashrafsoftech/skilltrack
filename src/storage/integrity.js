@@ -84,3 +84,17 @@ export function findDanglingReferences(data) {
 
   return problems;
 }
+
+// Development-mode assertion used by store actions after each change.
+// It throws loudly in development and does nothing in production builds.
+export function assertNoDanglingReferences(data) {
+  if (!import.meta.env || !import.meta.env.DEV) {
+    return;
+  }
+  const problems = findDanglingReferences(data);
+  if (problems.length > 0) {
+    throw new Error(
+      'Integrity check failed: ' + problems.map((problem) => problem.message).join(' ')
+    );
+  }
+}

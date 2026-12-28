@@ -11,13 +11,31 @@
 import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import {
+  createPlan as createPlanAction,
+  createPlanFromRoadmap as createPlanFromRoadmapAction,
+  deletePlan as deletePlanAction,
+  updatePlan as updatePlanAction,
+} from './actions/plans.js';
+import {
+  createSkill as createSkillAction,
+  deleteSkill as deleteSkillAction,
+  toggleSkillComplete as toggleSkillCompleteAction,
+  updateSkill as updateSkillAction,
+} from './actions/skills.js';
+import {
+  createTopic as createTopicAction,
+  deleteTopic as deleteTopicAction,
+  toggleTopicComplete as toggleTopicCompleteAction,
+  updateTopic as updateTopicAction,
+} from './actions/topics.js';
 
 export const AppStoreContext = createContext(null);
 
 export function createAppStore(adapter, options = {}) {
   const loaded = adapter.load(); // { data, status }
 
-  const store = createStore((set) => ({
+  const store = createStore((set, get) => ({
     // Persisted application data, starting from adapter.load().
     data: loaded.data,
     // Storage situation reported by the adapter:
@@ -42,6 +60,64 @@ export function createAppStore(adapter, options = {}) {
     dismissStorageNotice: () => set({ storageNoticeDismissed: true }),
     openMobileNav: () => set({ isMobileNavOpen: true }),
     closeMobileNav: () => set({ isMobileNavOpen: false }),
+
+    // Phase 1 actions. Each one runs a pure function from store/actions/ and
+    // stores the new data object; the subscription below persists it.
+    createPlan: (input) => {
+      const now = new Date().toISOString();
+      const nextData = createPlanAction(get().data, input, now);
+      set({ data: nextData });
+      return nextData.plans[nextData.plans.length - 1];
+    },
+    updatePlan: (planId, changes) => {
+      const nextData = updatePlanAction(get().data, planId, changes, new Date().toISOString());
+      set({ data: nextData });
+    },
+    deletePlan: (planId) => {
+      const nextData = deletePlanAction(get().data, planId);
+      set({ data: nextData });
+    },
+    createPlanFromRoadmap: (roadmap) => {
+      const now = new Date().toISOString();
+      const nextData = createPlanFromRoadmapAction(get().data, roadmap, now);
+      set({ data: nextData });
+      return nextData.plans[nextData.plans.length - 1];
+    },
+    createSkill: (planId, input) => {
+      const nextData = createSkillAction(get().data, planId, input);
+      set({ data: nextData });
+      return nextData.skills[nextData.skills.length - 1];
+    },
+    updateSkill: (skillId, changes) => {
+      const nextData = updateSkillAction(get().data, skillId, changes);
+      set({ data: nextData });
+    },
+    deleteSkill: (skillId) => {
+      const nextData = deleteSkillAction(get().data, skillId);
+      set({ data: nextData });
+    },
+    toggleSkillComplete: (skillId) => {
+      const nextData = toggleSkillCompleteAction(get().data, skillId, new Date().toISOString());
+      set({ data: nextData });
+    },
+    createTopic: (skillId, input) => {
+      const now = new Date().toISOString();
+      const nextData = createTopicAction(get().data, skillId, input, now);
+      set({ data: nextData });
+      return nextData.topics[nextData.topics.length - 1];
+    },
+    updateTopic: (topicId, changes) => {
+      const nextData = updateTopicAction(get().data, topicId, changes);
+      set({ data: nextData });
+    },
+    deleteTopic: (topicId) => {
+      const nextData = deleteTopicAction(get().data, topicId, new Date().toISOString());
+      set({ data: nextData });
+    },
+    toggleTopicComplete: (topicId) => {
+      const nextData = toggleTopicCompleteAction(get().data, topicId, new Date().toISOString());
+      set({ data: nextData });
+    },
   }));
 
   function persist(data) {

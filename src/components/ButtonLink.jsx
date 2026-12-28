@@ -1,13 +1,11 @@
-/* A router Link styled as the primary button (DESIGN.md section 7). */
+/* A router Link styled as a button (same styles as Button). */
 
 import { Link } from 'react-router';
+import { buttonClasses } from './buttonStyles.js';
 
-export function ButtonLink({ to, children }) {
+export function ButtonLink({ to, variant = 'primary', size = 'md', className = '', children }) {
   return (
-    <Link
-      to={to}
-      className="inline-flex h-10 items-center justify-center rounded-[var(--radius-md)] bg-primary px-4 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    >
+    <Link to={to} className={buttonClasses({ variant, size, className })}>
       {children}
     </Link>
   );
