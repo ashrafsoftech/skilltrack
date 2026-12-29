@@ -6,6 +6,8 @@ export function ProgressBar({
   size = 'sm',
   label = 'Progress',
   emptyLabel = 'No skills yet',
+  valueLabel = null,
+  showValue = true,
 }) {
   const heightClass = size === 'md' ? 'h-2' : 'h-1.5';
 
@@ -16,7 +18,9 @@ export function ProgressBar({
           className={`${heightClass} flex-1 rounded-full border border-dashed border-border-strong`}
           aria-hidden="true"
         />
-        <span className="shrink-0 text-xs font-medium text-fg-muted">{emptyLabel}</span>
+        {showValue ? (
+          <span className="shrink-0 text-xs font-medium text-fg-muted">{emptyLabel}</span>
+        ) : null}
       </div>
     );
   }
@@ -41,7 +45,11 @@ export function ProgressBar({
           style={{ width: `${percentage}%` }}
         />
       </div>
-      <span className="shrink-0 text-xs font-medium tabular-nums text-fg-muted">{percentage}%</span>
+      {showValue ? (
+        <span className="shrink-0 text-xs font-medium text-fg-muted">
+          {valueLabel ?? `${percentage}%`}
+        </span>
+      ) : null}
     </div>
   );
 }

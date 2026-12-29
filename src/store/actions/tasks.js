@@ -17,6 +17,7 @@ const EDITABLE_TASK_FIELDS = [
   'planId',
   'skillId',
   'topicId',
+  'projectId',
 ];
 
 function pickEditable(changes) {
@@ -34,6 +35,7 @@ function normalizedLinks(parsed) {
     planId: parsed.planId ?? null,
     skillId: parsed.skillId ?? null,
     topicId: parsed.topicId ?? null,
+    projectId: parsed.projectId ?? null,
   };
 }
 
@@ -52,8 +54,7 @@ export function createTask(data, input, now = new Date().toISOString()) {
     planId: parsed.planId ?? null,
     skillId: parsed.skillId ?? null,
     topicId: parsed.topicId ?? null,
-    // Project assignment UI is Phase 3; the approved model allows null.
-    projectId: null,
+    projectId: parsed.projectId ?? null,
     createdAt: now,
   };
 
@@ -83,7 +84,8 @@ export function updateTask(data, taskId, changes) {
   const parsed = taskInputSchema.parse(merged);
   assertLinkOwnership(data, normalizedLinks(parsed));
 
-  // Keep status, completedAt, projectId and createdAt untouched.
+  // Keep status, completedAt and createdAt untouched; projectId is editable in
+  // Phase 3 and is preserved when the update does not mention it.
   const updated = {
     ...current,
     title: parsed.title,
@@ -93,6 +95,7 @@ export function updateTask(data, taskId, changes) {
     planId: parsed.planId ?? null,
     skillId: parsed.skillId ?? null,
     topicId: parsed.topicId ?? null,
+    projectId: parsed.projectId ?? null,
   };
 
   const nextData = {

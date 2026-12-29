@@ -1,16 +1,19 @@
 /* Ownership checks for task and resource links.
    The Zod schemas already enforce the link hierarchy (topic requires skill,
    skill requires plan). These checks make sure the referenced items exist and
-   that the parent-child relationship is correct. */
+   that the parent-child relationship is correct. Tasks may also link to an
+   independent project (Phase 3). */
 
 export function getLinkOwnershipErrors(data, links = {}) {
   const errors = {};
   const planId = links.planId ?? null;
   const skillId = links.skillId ?? null;
   const topicId = links.topicId ?? null;
+  const projectId = links.projectId ?? null;
   const plans = data.plans ?? [];
   const skills = data.skills ?? [];
   const topics = data.topics ?? [];
+  const projects = data.projects ?? [];
 
   if (planId !== null) {
     if (!plans.some((plan) => plan.id === planId)) {
@@ -37,6 +40,12 @@ export function getLinkOwnershipErrors(data, links = {}) {
       errors.topicId = 'A topic link requires a skill link.';
     } else if (topic.skillId !== skillId) {
       errors.topicId = 'Selected topic does not belong to the selected skill.';
+    }
+  }
+
+  if (projectId !== null) {
+    if (!projects.some((project) => project.id === projectId)) {
+      errors.projectId = 'Selected project was not found.';
     }
   }
 

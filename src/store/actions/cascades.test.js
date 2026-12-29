@@ -10,6 +10,7 @@ import {
 } from '../../features/learning/deleteMessages.js';
 import { createPlan } from './plans.js';
 import { deletePlan } from './plans.js';
+import { createProject } from './projects.js';
 import { createResource } from './resources.js';
 import { createSkill } from './skills.js';
 import { deleteSkill } from './skills.js';
@@ -125,6 +126,33 @@ describe('delete cascades', () => {
     expect(task.topicId).toBeNull();
     expect(next.activity).toEqual(activityBefore);
     expect(findDanglingReferences(next)).toEqual([]);
+  });
+
+  it('plan/skill/topic deletes preserve task.projectId and project progress links', () => {
+    const { data: base } = setup();
+    const withProject = createProject(
+      base,
+      { title: 'Linked project', startDate: '2026-12-28' },
+      NOW
+    );
+    const projectId = withProject.projects[0].id;
+    const data = {
+      ...withProject,
+      tasks: withProject.tasks.map((task) => ({ ...task, projectId })),
+    };
+    const planA = data.plans[0].id;
+    const skillA1 = data.skills.find((skill) => skill.title === 'Skill A1').id;
+    const topicA1 = data.topics.find((topic) => topic.title === 'Topic A1').id;
+
+    const afterPlan = deletePlan(data, planA);
+    expect(afterPlan.tasks.every((task) => task.projectId === projectId)).toBe(true);
+
+    const afterSkill = deleteSkill(data, skillA1);
+    expect(afterSkill.tasks.every((task) => task.projectId === projectId)).toBe(true);
+
+    const afterTopic = deleteTopic(data, topicA1, NOW);
+    expect(afterTopic.tasks.every((task) => task.projectId === projectId)).toBe(true);
+    expect(findDanglingReferences(afterTopic)).toEqual([]);
   });
 });
 

@@ -27,6 +27,19 @@ export function getPlanProgress(plan, skills, allTopics) {
   return Math.round((totalProgress / planSkills.length) * 100);
 }
 
+// Completed tasks divided by all tasks assigned to the project, as a whole
+// percentage (0-100). A project with no assigned tasks returns null so the UI
+// can show an empty state, never 0%. All assigned tasks count, including tasks
+// also linked to a learning plan/skill/topic.
+export function getProjectProgress(project, tasks) {
+  const projectTasks = tasks.filter((task) => task.projectId === project.id);
+  if (projectTasks.length === 0) {
+    return null;
+  }
+  const completedCount = projectTasks.filter((task) => task.status === 'completed').length;
+  return Math.round((completedCount / projectTasks.length) * 100);
+}
+
 // Task date helpers: dates are "YYYY-MM-DD" calendar strings, so direct string
 // comparison works and avoids time-zone surprises from new Date(dateString).
 

@@ -1,10 +1,8 @@
-<!-- REVIEWED_BY: agy | model=gemini-4-hydrogen-low | conversation=cb18cb49-264a-4c76-823c-eef5afb316da | status=SUCCESS | 2026-12-28T17:32:19.554Z | round=3/3 | verdict=APPROVED -->
+<!-- REVIEWED_BY: agy | model=gemini-4-hydrogen-low | conversation=d98bfaa5-e04a-4328-ba2f-9faa93c4825e | status=SUCCESS | 2026-12-29T20:40:05.831Z | round=2/3 | verdict=APPROVED -->
 
 VERDICT: APPROVED
 
-Both `desktop.png` (1440px) and `mobile.png` (390px) match `DESIGN.md` with no visual defects, overflow, or layout issues:
+Both `desktop.png` (1440px) and `mobile.png` (390px) match the `DESIGN.md` specification for the Project Page (`/projects/:projectId`) with no visual defects, overflow, contrast issues, or layout mismatches:
 
-- **Shell & Navigation:** Desktop displays the 240px sidebar with `My Learning` active and the 64px top bar with breadcrumb and theme toggle; mobile collapses to the 56px top bar with hamburger menu, page title, and theme toggle.
-- **Learning Details Header & Skills:** `+ Add Task` is cleanly integrated into the header action bar (and wraps cleanly on mobile), and the Skills & Topics cards align properly at both viewports.
-- **Resources Section:** Uses a 2-column grid on desktop and a 1-column stack on mobile, with type badges, status pills (`Saved` / `Completed`), linked Plan/Skill/Topic pills, external link indicators where URLs exist, and bottom action rows (`Mark Completed` / `Mark Saved`, `Edit`, `Delete`).
-- **Recommended Resources Section:** Uses a 2-column grid on desktop and a 1-column stack on mobile, displays the `Curated for Frontend` caption, and renders read-only cards with `Open Resource` links.
+- **Desktop (1440px):** The `240px` sidebar, `← Back to My Projects` link, project header (`Portfolio Website` + `In Progress` badge, description, dates, `Edit` / `Delete` buttons), two-column Project Summary Card (`PROGRESS` bar + `TECHNOLOGIES` pills + `LINKS`), and read-only `Assigned Tasks` section (count badge, `Manage in My Tasks →`, and 4 read-only task rows with `View in Tasks →`) are all aligned and spaced per spec.
+- **Mobile (390px):** The sticky top bar with hamburger menu and theme toggle, stacked project header with equal-width `Edit` / `Delete` buttons, single-column Project Summary Card, and vertically stacked read-only task rows with wrapped metadata badges render cleanly without horizontal overflow.

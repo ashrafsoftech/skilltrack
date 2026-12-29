@@ -41,6 +41,11 @@ import {
   toggleResourceComplete as toggleResourceCompleteAction,
   updateResource as updateResourceAction,
 } from './actions/resources.js';
+import {
+  createProject as createProjectAction,
+  deleteProject as deleteProjectAction,
+  updateProject as updateProjectAction,
+} from './actions/projects.js';
 
 export const AppStoreContext = createContext(null);
 
@@ -170,6 +175,27 @@ export function createAppStore(adapter, options = {}) {
         resourceId,
         new Date().toISOString()
       );
+      set({ data: nextData });
+    },
+
+    // Phase 3 actions.
+    createProject: (input) => {
+      const now = new Date().toISOString();
+      const nextData = createProjectAction(get().data, input, now);
+      set({ data: nextData });
+      return nextData.projects[nextData.projects.length - 1];
+    },
+    updateProject: (projectId, changes) => {
+      const nextData = updateProjectAction(
+        get().data,
+        projectId,
+        changes,
+        new Date().toISOString()
+      );
+      set({ data: nextData });
+    },
+    deleteProject: (projectId) => {
+      const nextData = deleteProjectAction(get().data, projectId);
       set({ data: nextData });
     },
   }));

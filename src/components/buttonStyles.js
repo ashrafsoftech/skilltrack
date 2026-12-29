@@ -19,6 +19,10 @@ export function buttonClasses({ variant = 'primary', size = 'md', className = ''
     ghost: 'text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-primary',
     danger: 'bg-danger text-primary-fg hover:opacity-90 focus-visible:outline-danger',
     dangerGhost: 'text-danger hover:bg-danger-subtle focus-visible:outline-danger',
+    dangerOutline:
+      'border border-border bg-transparent text-danger hover:border-danger hover:bg-danger-subtle focus-visible:outline-danger',
+    dangerIcon:
+      'text-fg-muted hover:bg-danger-subtle hover:text-danger focus-visible:outline-danger',
   };
 
   return [

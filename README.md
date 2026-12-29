@@ -5,9 +5,10 @@ SkillTrack — *Learn with direction. Grow with purpose.*
 
 ## Current status
 
-**Phase 0 — Foundation is complete (owner-approved). Phase 1 — Learning Core**
-**is complete and owner-approved (2026-12-28). Phase 2 — Tasks and Resources is**
-**complete (pending owner approval before Phase 3 starts).**
+**Phase 0 — Foundation is complete (owner-approved). Phase 1 — Learning Core
+is complete and owner-approved (2026-12-28). Phase 2 — Tasks and Resources is
+complete and owner-approved. Phase 3 — Projects (Basic) implementation is
+complete, awaiting owner approval of the phase handoff.**
 
 Phase 1 adds learning plan CRUD on My Learning, the Explore Roadmaps list and
 Roadmap Preview with add-to-My-Learning, Learning Details with ordered skills
@@ -26,12 +27,25 @@ read-only **Recommended Resources** matched by category (Frontend, Backend,
 Design), and an **Add Task** entry point inside Learning Details. It also adds
 the approved Phase 1 delete-cascade extension (resources removed; task links
 cleared) and activity entries for `task-created`, `task-completed` and
-`resource-completed` only. Project assignment UI, weekly goal selectors and
-Phase 3+ features are not built yet.
+`resource-completed` only.
 
-My Projects, Dashboard and Progress remain honest placeholders; projects,
-achievements, dashboard statistics and the weekly goal belong to later phases
-and are not built yet.
+Phase 3 adds real **My Projects** (`/projects`) and **Project page**
+(`/projects/:projectId`) pages: basic project CRUD with title, description,
+start/target dates, manual status, comma-separated technologies normalized
+(trim, remove empties, case-insensitive dedupe keeping first capitalization),
+repository/live links, calculated progress from assigned tasks, and honest
+empty/not-found states. It activates the existing optional `Task.projectId`
+relationship (shared TaskFormModal Project select on `/tasks` and Learning
+Details Add Task, project badges on cards/details, read-only assigned tasks on
+the Project page linking to `/tasks`, no project filter on `/tasks`). Project
+activity logs `project-created` and `project-completed` only on a non-completed
+→ completed transition; project deletion removes only the project and clears
+only matching task `projectId` links while keeping tasks, learning links and
+activity. Project screenshots and milestones are intentionally not built.
+
+Dashboard, Progress and Achievements remain honest placeholders; dashboard
+statistics, charts, the weekly goal, milestones, reminders and achievements
+belong to later phases and are not built yet.
 
 ## Tech stack and installed versions
 
@@ -77,6 +91,9 @@ npm run capture:review # build the Learning Details review set in screenshots/
 npm run capture:phase2 # capture all routes with real Phase 2 data into captures/phase-2/
 npm run capture:review:phase2 -- A  # build the /tasks review set (Submission A)
 npm run capture:review:phase2 -- B  # build the Learning Details resources review set (Submission B)
+npm run capture:phase3 # capture all routes with real Phase 3 data into captures/phase-3/
+npm run capture:review:phase3 -- A  # build the /projects review set (Submission A)
+npm run capture:review:phase3 -- B  # build the /projects/:projectId review set (Submission B)
 ```
 
 For a Playwright browser install on a new machine: `npx playwright install chromium`.
@@ -88,6 +105,7 @@ docs/LEARNING_NOTES.md     learner-friendly notes for each phase
 captures/phase-0/          Phase 0 full captures (history)
 captures/phase-1/          Phase 1 full captures (all routes, real data, 1440/390, Light/Dark)
 captures/phase-2/          Phase 2 full captures (all routes, real data, 1440/390, Light/Dark)
+captures/phase-3/          Phase 3 full captures (all routes, real data, 1440/390, Light/Dark)
 screenshots/               two-image Gemini review set (desktop.png, mobile.png)
 e2e/                       Playwright tests, shared helpers, route list and capture scripts
 public/                    static files (favicon)
@@ -98,19 +116,19 @@ src/
   components/              shared buttons, Modal, ConfirmDialog, form controls,
                            ProgressBar, StatusBadge, EmptyState, Toast, ThemeToggle
   data/                    frozen curated roadmaps and recommended resources
-  features/                real learning, roadmap, task and resource pages/components;
-                           projects, dashboard, progress and achievements are placeholders
+  features/                real learning, roadmap, task, resource and project pages/components;
+                           dashboard, progress and achievements are placeholders
   storage/                 schema (+ input validation), defaults, migrations, integrity, adapter
   store/                   createAppStore/useAppStore and actions/ (plans, skills, topics,
-                           tasks, resources, activity)
+                           tasks, resources, projects, activity)
   lib/                     theme, dates, ids, selectors, skillCompletion, validation,
                            linkValidation (+ tests)
   styles/                  tokens.css (Light/Dark tokens) and index.css (Tailwind + base)
   test/                    fake storage helpers for unit tests
 ```
 
-`PLAN.md` records the Phase 0, Phase 1 and Phase 2 plans, decisions, review
-rounds and deviations. `DESIGN.md` and `REVIEW.md` are owned by the global
+`PLAN.md` records the Phase 0, Phase 1, Phase 2 and Phase 3 plans, decisions,
+review rounds and deviations. `DESIGN.md` and `REVIEW.md` are owned by the global
 Gemini design/review scripts and must not be edited by hand.
 
 ## Foundation notes
@@ -138,8 +156,9 @@ Gemini design/review scripts and must not be edited by hand.
 - **Routes:** `/`, `/learning`, `/learning/:planId`, `/roadmaps`,
   `/roadmaps/:roadmapId`, `/tasks`, `/projects`, `/projects/:projectId`,
   `/progress`, `/achievements`, `/settings` and a not-found page. My Learning,
-  Explore Roadmaps, Roadmap Preview, Learning Details and My Tasks are real
-  pages; the remaining product routes are honest placeholders.
+  Explore Roadmaps, Roadmap Preview, Learning Details, My Tasks, My Projects and
+  the Project page are real pages; the remaining product routes are honest
+  placeholders.
 - **Mobile drawer:** at widths below 1024px the sidebar becomes a slide-in modal
   dialog with an accessible name, focus trap, inert background, Escape/backdrop/
   link closing and focus restoration to the menu button.
@@ -177,10 +196,38 @@ Gemini design/review scripts and must not be edited by hand.
   the UI, expand the first skill, and write only `screenshots/desktop.png` and
   `screenshots/mobile.png` (an owner-approved substitution for `shoot.mjs`,
   which has no saved data in a fresh context).
+- **Phase 3 actions, validation and progress:** `src/store/actions/projects.js`
+  adds `createProject`, `updateProject` and `deleteProject` using the same pure
+  pattern. `projectInputSchema` enforces required title/start date, optional
+  target date on/after start (input schema only, never `projectSchema`), status
+  default `planned`, comma-separated technologies normalization, and trimmed
+  optional repo/live URLs with blank → `null` and no URL-format validation.
+  `getProjectProgress` returns `null` with no assigned tasks and otherwise the
+  rounded completed-task percentage. Project status is always manual.
+- **Phase 3 task integration:** `taskInputSchema` accepts optional `projectId`;
+  link ownership checks project existence. The shared `TaskFormModal` (used on
+  `/tasks` and Learning Details Add Task) offers an optional Project select;
+  `TaskCard` and `TaskDetailsModal` show a `Project: <title>` badge; saved
+  `Task.projectId` values are preserved through load/unrelated edits. `/tasks`
+  has no project filter and `/projects/:projectId` has no task-management
+  controls — its read-only Assigned Tasks list links to `/tasks`.
+- **Phase 3 activity and delete cascade:** activity adds `project-created` once
+  on create and `project-completed` only on a non-completed → completed status
+  transition (no event on revert, ordinary edits or deletion). `deleteProject`
+  removes only the project, clears `projectId` only on its tasks, and keeps
+  tasks, their learning links and all activity. Project delete ConfirmDialog
+  wording states what is removed and kept.
+- **Phase 3 review capture:** `npm run capture:review:phase3 -- A|B` creates real
+  projects/tasks through the UI and writes only `screenshots/desktop.png` and
+  `screenshots/mobile.png` after clearing old `.png` files; A reviews
+  `/projects`, B reviews `/projects/:projectId` (two submissions per round, max 3
+  rounds, per-submission verdicts recorded in `PLAN.md`).
 - **Gemini reviews:** the Phase 0 review covered `/settings`; Phase 1 covered
   `/learning/:planId`; Phase 2 used two submissions per round (`/tasks` and
-  Learning Details resource management) and reached `APPROVED` in round 3 for
-  both. Reviews are limited to the two Light-resolved default-theme images per
-  submission; every route, both themes, both viewports, dialogs and interactions
-  are covered by the `captures/` folders and Playwright tests, not by Gemini.
+  Learning Details resource management), approved round 3; Phase 3 used two
+  submissions per round (`/projects` and `/projects/:projectId`), both approved
+  in round 2. Reviews are limited to the two Light-resolved default-theme images
+  per submission; every route, both themes, both viewports, dialogs and
+  interactions are covered by the `captures/` folders and Playwright tests, not
+  by Gemini.
 

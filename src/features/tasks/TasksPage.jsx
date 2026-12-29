@@ -21,7 +21,7 @@ import { useAppStore } from '../../store/useAppStore.js';
 import { TaskCard } from './TaskCard.jsx';
 import { TaskDetailsModal } from './TaskDetailsModal.jsx';
 import { TaskFormModal } from './TaskFormModal.jsx';
-import { getTaskLinkLabel } from './taskHelpers.js';
+import { getTaskLinkLabel, getTaskProjectTitle } from './taskHelpers.js';
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'All' },
@@ -34,6 +34,7 @@ export function TasksPage() {
   const plans = useAppStore((state) => state.data.plans);
   const skills = useAppStore((state) => state.data.skills);
   const topics = useAppStore((state) => state.data.topics);
+  const projects = useAppStore((state) => state.data.projects);
   const createTask = useAppStore((state) => state.createTask);
   const updateTask = useAppStore((state) => state.updateTask);
   const deleteTask = useAppStore((state) => state.deleteTask);
@@ -52,6 +53,10 @@ export function TasksPage() {
   const plansById = useMemo(() => new Map(plans.map((plan) => [plan.id, plan])), [plans]);
   const skillsById = useMemo(() => new Map(skills.map((skill) => [skill.id, skill])), [skills]);
   const topicsById = useMemo(() => new Map(topics.map((topic) => [topic.id, topic])), [topics]);
+  const projectsById = useMemo(
+    () => new Map(projects.map((project) => [project.id, project])),
+    [projects]
+  );
 
   const overdueCount = getOverdueTasks(tasks, todayString).length;
   const upcomingCount = getUpcomingTasks(tasks, todayString).length;
@@ -261,6 +266,7 @@ export function TasksPage() {
               task={task}
               todayString={todayString}
               linkLabel={getTaskLinkLabel(task, plansById, skillsById, topicsById)}
+              projectTitle={getTaskProjectTitle(task, projectsById)}
               onToggleComplete={() => handleToggleComplete(task.id)}
               onView={() => setDetailsTaskId(task.id)}
               onEdit={() => setFormState({ open: true, mode: 'edit', task })}
@@ -281,6 +287,7 @@ export function TasksPage() {
         task={detailsTask}
         todayString={todayString}
         linkLabel={detailsTask ? getTaskLinkLabel(detailsTask, plansById, skillsById, topicsById) : ''}
+        projectTitle={detailsTask ? getTaskProjectTitle(detailsTask, projectsById) : null}
         onClose={() => setDetailsTaskId(null)}
         onToggleComplete={handleToggleComplete}
         onEdit={(task) => {

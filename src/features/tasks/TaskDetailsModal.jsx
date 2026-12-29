@@ -5,6 +5,7 @@ import { Button } from '../../components/Button.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { getPriorityTone, PRIORITY_LABELS, getTaskDueStatus } from './taskHelpers.js';
+import { TaskProjectBadge } from './TaskProjectBadge.jsx';
 
 function InfoRow({ label, children }) {
   return (
@@ -15,7 +16,16 @@ function InfoRow({ label, children }) {
   );
 }
 
-export function TaskDetailsModal({ task, todayString, linkLabel, onClose, onToggleComplete, onEdit, onDelete }) {
+export function TaskDetailsModal({
+  task,
+  todayString,
+  linkLabel,
+  projectTitle = null,
+  onClose,
+  onToggleComplete,
+  onEdit,
+  onDelete,
+}) {
   // Keep the Modal mounted when no task is selected, so closing the dialog
   // lets Modal run its focus-restoration effect instead of being unmounted.
   if (!task) {
@@ -67,6 +77,7 @@ export function TaskDetailsModal({ task, todayString, linkLabel, onClose, onTogg
         ) : (
           <StatusBadge tone="neutral">No due date</StatusBadge>
         )}
+        <TaskProjectBadge projectTitle={projectTitle} />
       </div>
 
       <h3 className="mt-3 break-words text-lg font-semibold leading-[1.35] text-fg">
@@ -84,6 +95,7 @@ export function TaskDetailsModal({ task, todayString, linkLabel, onClose, onTogg
         <InfoRow label="Due date">{task.dueDate ?? 'No due date'}</InfoRow>
         <InfoRow label="Created">{task.createdAt}</InfoRow>
         <InfoRow label="Learning link">{linkLabel}</InfoRow>
+        <InfoRow label="Project">{projectTitle ?? 'No project'}</InfoRow>
         <InfoRow label="Completed">{task.completedAt ?? 'Not completed'}</InfoRow>
       </dl>
     </Modal>

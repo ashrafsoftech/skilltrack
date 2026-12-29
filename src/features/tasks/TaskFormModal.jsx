@@ -23,6 +23,7 @@ function initialValues(task, prefill) {
       planId: task.planId ?? '',
       skillId: task.skillId ?? '',
       topicId: task.topicId ?? '',
+      projectId: task.projectId ?? '',
     };
   }
   return {
@@ -33,13 +34,15 @@ function initialValues(task, prefill) {
     planId: prefill?.planId ?? '',
     skillId: prefill?.skillId ?? '',
     topicId: prefill?.topicId ?? '',
+    projectId: prefill?.projectId ?? '',
   };
 }
 
-function TaskFormFields({ mode, task, prefill, onSubmit, titleRef }) {
+function TaskFormFields({ task, prefill, onSubmit, titleRef }) {
   const plans = useAppStore((state) => state.data.plans);
   const skills = useAppStore((state) => state.data.skills);
   const topics = useAppStore((state) => state.data.topics);
+  const projects = useAppStore((state) => state.data.projects);
   const data = useAppStore((state) => state.data);
 
   const [values, setValues] = useState(() => initialValues(task, prefill));
@@ -60,6 +63,13 @@ function TaskFormFields({ mode, task, prefill, onSubmit, titleRef }) {
     ...topics
       .filter((topic) => topic.skillId === values.skillId)
       .map((topic) => ({ value: topic.id, label: topic.title })),
+  ];
+  const projectOptions = [
+    { value: '', label: 'None' },
+    ...projects
+      .slice()
+      .sort((a, b) => a.title.localeCompare(b.title))
+      .map((project) => ({ value: project.id, label: project.title })),
   ];
 
   function setField(field, value) {
@@ -86,6 +96,7 @@ function TaskFormFields({ mode, task, prefill, onSubmit, titleRef }) {
       planId: values.planId || null,
       skillId: values.skillId || null,
       topicId: values.topicId || null,
+      projectId: values.projectId || null,
     });
     if (!result.success) {
       setErrors(result.errors);
@@ -104,6 +115,7 @@ function TaskFormFields({ mode, task, prefill, onSubmit, titleRef }) {
       planId: result.data.planId,
       skillId: result.data.skillId,
       topicId: result.data.topicId,
+      projectId: result.data.projectId,
     });
   }
 
@@ -182,12 +194,15 @@ function TaskFormFields({ mode, task, prefill, onSubmit, titleRef }) {
           </div>
         </div>
       </fieldset>
-      {mode === 'edit' && task?.projectId ? (
-        <p className="text-xs text-fg-muted">
-          This task already has a project link from saved data. Project assignment
-          is managed in Phase 3 and is preserved here.
-        </p>
-      ) : null}
+      <SelectInput
+        id="task-project"
+        label="Project"
+        value={values.projectId}
+        onChange={(value) => setField('projectId', value)}
+        error={errors.projectId}
+        options={projectOptions}
+        hint="Optional"
+      />
     </form>
   );
 }
@@ -221,7 +236,7 @@ export function TaskFormModal({
         </>
       }
     >
-      <TaskFormFields mode={mode} task={task} prefill={prefill} onSubmit={onSubmit} titleRef={titleRef} />
+      <TaskFormFields task={task} prefill={prefill} onSubmit={onSubmit} titleRef={titleRef} />
     </Modal>
   );
 }

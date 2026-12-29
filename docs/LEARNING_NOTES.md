@@ -606,3 +606,152 @@ Learning Details with no Add to My Resources action and are not saved to user da
   `npm run capture:review:phase2 -- A|B` writes the two-image review sets.
 - **Gemini review:** two submissions per round — A `/tasks`, B Learning Details
   resources — same round number, max 3 rounds; both approved in round 3.
+
+## Phase 3 — Projects (Basic)
+
+Phase 3 adds basic project management on `/projects` and `/projects/:projectId`,
+activates the existing optional `Task.projectId` relationship, calculates
+project progress from assigned tasks, and adds project activity and deletion
+rules. It uses the same architecture as Phase 0–2: pure actions, pure selectors,
+Zod input validation, shared components and the existing store/adapter
+persistence. Screenshots and milestones are intentionally excluded.
+
+### 1. Project actions (`src/store/actions/projects.js`)
+
+- `createProject(data, input, now)` validates input with `projectInputSchema`,
+  creates an id, normalizes technologies and links, sets `createdAt` and
+  `updatedAt` to `now`, appends one `project-created` activity entry and returns
+  a new data object.
+- `updateProject(data, projectId, changes, now)` takes only editable fields
+  (`title`, `description`, `startDate`, `targetDate`, `status`, `technologies`,
+  `repoUrl`, `liveUrl`), validates the whole merged project before returning,
+  preserves `id`/`createdAt`, and sets `updatedAt`. Status is always chosen by
+  the user, never calculated from task progress.
+- `deleteProject(data, projectId)` removes only the project and clears
+  `projectId` only on tasks whose `projectId` matches the deleted project. It
+  preserves each task's other fields and learning links, all other collections,
+  and all activity history. Deleting a project logs no activity event.
+- All three call `assertNoDanglingReferences` and are wired as methods on
+  `createAppStore` in `src/store/useAppStore.js`.
+
+### 2. Validation, defaults and technologies (`src/storage/schema.js`)
+
+`projectInputSchema` is used for both create and merged-update validation:
+- `title` is required after trimming; `description` defaults to `''`.
+- `startDate` is a required valid `YYYY-MM-DD` date; the create form defaults it
+  to today using `getTodayString()`.
+- `targetDate` is optional and blank becomes `null`. When supplied, it must be
+  on or after `startDate` by comparing calendar strings (never
+  `new Date(dateString)`). This ordering rule lives only in `projectInputSchema`;
+  the saved-data `projectSchema` is unchanged so previously saved data stays
+  valid.
+- `status` is one of `planned`, `in-progress`, `on-hold`, `completed` and
+  defaults to `planned`.
+- `technologies` accepts the form's comma-separated string (or an array from
+  tests/actions). It is split on commas, trimmed, empty entries are removed, and
+  duplicates are removed case-insensitively while keeping the capitalization of
+  the first occurrence.
+- `repoUrl` and `liveUrl` are optional free text: trimmed, blank/whitespace
+  becomes `null`, and non-empty values are stored without URL-format validation.
+  No screenshot field exists (D1).
+
+`taskInputSchema` now accepts an optional nullable `projectId`. Since it is
+independent of the plan → skill → topic hierarchy, a task may link to both a
+learning plan and a project. `getLinkOwnershipErrors` in
+`src/lib/linkValidation.js` checks that `projectId` exists in `data.projects`.
+
+### 3. Calculated project progress (`src/lib/selectors.js`)
+
+`getProjectProgress(project, tasks)` filters tasks with
+`task.projectId === project.id`. If there are none it returns `null` so the UI
+shows an honest "No tasks yet" state, never `0%`. Otherwise it returns
+`Math.round(completed / total * 100)` using the same whole-percentage convention
+as `getPlanProgress`. All assigned tasks count, including tasks also linked to a
+plan/skill/topic. Progress is never stored.
+
+### 4. Task-project activation (Interpretation A)
+
+- `taskInputSchema`, `createTask`, `updateTask`, `TaskFormModal`, `TaskCard`,
+  `TaskDetailsModal`, `taskHelpers` and `TasksPage` now support `projectId`.
+  `TaskFormModal` is shared by `/tasks` and the Learning Details Add Task entry
+  point, so both places offer an optional Project select (None + projects sorted
+  by title). Changing an existing task's project is explicit; an unrelated update
+  that does not mention `projectId` keeps the current link.
+- Existing saved tasks with a valid `projectId` keep it through load, unrelated
+  edits and reload; the only automatic clearing is deleting that project (or the
+  user explicitly choosing None). This is covered by unit and Playwright tests.
+- `TaskCard` and `TaskDetailsModal` show a compact `Project: <title>` badge
+  (`TaskProjectBadge.jsx`) alongside the learning link. `/tasks` keeps only
+  Status, Priority and Plan filters — no project filter.
+
+### 5. Project activity logging (Interpretation B)
+
+`ACTIVITY_TYPES` adds:
+- `project-created` — logged once when `createProject` succeeds, label
+  `Created project: <title>` (even if created directly as completed, creation is
+  not a transition).
+- `project-completed` — logged once only when `updateProject` changes status
+  from a non-completed status to `completed`, label
+  `Completed project: <title>`.
+
+Not logged: reverting completed to another status, non-completed-to-non-completed
+changes, ordinary edits, project deletion, or the `projectId` clearing in
+`deleteProject`. Phase 1/2 events are unchanged.
+
+### 6. Delete cascade and confirmation wording
+
+`deleteProject` keeps tasks and activity, clears only the deleted project's
+`projectId`, and leaves plan/skill/topic links intact. `src/features/projects/deleteMessages.js`
+generates honest ConfirmDialog wording: with assigned tasks it says the tasks
+keep their details and learning links with only the project link cleared and
+activity history is preserved; with no tasks it uses a concise sentence.
+Existing plan/skill/topic cascades already preserve `task.projectId`.
+
+### 7. Pages and components
+
+- `ProjectsPage.jsx` (`/projects`): page header with primary New Project,
+  responsive grid (1 column phone, 2 from 768px, 3 from 1200px via
+  `.projects-grid` in `index.css`), project cards or an honest empty state.
+- `ProjectCard.jsx`: title link stretched over the card, status badge,
+  description clamp, progress bar with `50% (2/4 tasks)`-style label or
+  "No tasks yet", dates, technology pills, safe external Repo/Live links
+  (`target="_blank" rel="noopener noreferrer"`) and Edit/Delete icon buttons.
+- `ProjectFormModal.jsx`: shared create/edit `Modal` with title, description,
+  start/target date, status, technologies, repository URL and live URL. Errors
+  come from `projectInputSchema` via `validateForm`.
+- `ProjectPage.jsx` (`/projects/:projectId`): back link, header with status and
+  dates, Edit/Delete actions, summary card (progress with right-aligned ratio,
+  technologies, links) and a read-only Assigned Tasks section. Task rows link to
+  `/tasks`; there are no task controls or Add Task button on this page. An
+  invalid id shows a clear not-found state with the compatible `h1` "Project".
+- `ProjectStatusBadge.jsx` maps planned → neutral/Circle, in-progress →
+  primary/Clock, on-hold → warning/PauseCircle, completed → success/CheckCircle2,
+  so status is always text + icon as well as colour.
+- `ProgressBar.jsx` gained optional `valueLabel` and `showValue` props for the
+  project ratio layout; existing plan/skill usage is unchanged.
+
+### 8. Tests and captures added in Phase 3
+
+- **Vitest:** `projectValidation.test.js`, `projects.test.js`,
+  `projectSelectors.test.js`, `deleteMessages.test.js` and
+  `phase3Store.test.js` cover input rules (including input-only date ordering
+  and technologies normalization), actions/activity/cascade, progress selector,
+  messages, saved `Task.projectId` preservation and store persistence/newer
+  version protection. Existing `tasks.test.js` and `cascades.test.js` were
+  intentionally updated for the activated project link. Total: 218 tests across
+  25 files (Phase 0–2's 185 still present and passing, with the documented task
+  test update).
+- **Playwright:** `projects.spec.js`, `task-projects.spec.js` and
+  `phase3-helpers.mjs` cover My Projects CRUD/validation/defaults/persistence,
+  Project page display/edit/delete/invalid state/read-only tasks, task project
+  assignment from `/tasks` and Learning Details, saved `Task.projectId`
+  preservation, project deletion keeping tasks/learning links/activity, and
+  console/overflow checks at 1440/390 in Light and Dark. Total: 95 tests
+  including Phase 0–2's 83.
+- **Captures:** `npm run capture:phase3` writes 48 images to `captures/phase-3/`;
+  `npm run capture:review:phase3 -- A|B` writes the two-image review sets for
+  `/projects` and `/projects/:projectId`.
+- **Gemini review:** two submissions per round (A `/projects`, B
+  `/projects/:projectId`), same round number, max 3 rounds; both approved in
+  round 2. Full details and deviations (including the declined Phase 0 shell
+  mobile top-bar brand change) are in `PLAN.md` P3.8/P3.9.

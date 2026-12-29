@@ -361,8 +361,9 @@ const resourceUrlInput = z
   })
   .default(null);
 
-// Task create/update input. projectId, status, completedAt, id and createdAt
-// are intentionally not accepted here.
+// Task create/update input. status, completedAt, id and createdAt are
+// intentionally not accepted here. projectId is an optional independent link
+// (a task may link to both a learning plan and a project).
 export const taskInputSchema = z
   .object({
     title: titleInput,
@@ -372,6 +373,7 @@ export const taskInputSchema = z
     planId: optionalLinkId,
     skillId: optionalLinkId,
     topicId: optionalLinkId,
+    projectId: optionalLinkId,
   })
   .superRefine(addLinkHierarchyIssues);
 
@@ -396,3 +398,74 @@ export const resourceInputSchema = z
       });
     }
   });
+
+// ---------------------------------------------------------------------------
+// Phase 3 input validation: projects.
+// The project date ordering rule lives here only, never in projectSchema, so
+// previously saved project data remains valid.
+// ---------------------------------------------------------------------------
+
+const projectStatus = z.enum(['planned', 'in-progress', 'on-hold', 'completed']);
+
+// repoUrl and liveUrl are optional free-text values: trim supplied text,
+// convert blank/whitespace to null, and do not validate URL formatting (D4).
+const optionalUrlInput = z
+  .union([z.string(), z.null()])
+  .transform((value) => {
+    if (typeof value !== 'string') {
+      return null;
+    }
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+  })
+  .default(null);
+
+// Technologies arrive from the form as comma-separated text (or as a string
+// array from actions/tests). Split, trim, remove empties and deduplicate
+// case-insensitively, preserving the first occurrence's capitalization (D5).
+const technologiesInput = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((value) => {
+    const entries = typeof value === 'string' ? value.split(',') : (value ?? []);
+    const seen = new Set();
+    const result = [];
+    for (const entry of entries) {
+      const trimmed = entry.trim();
+      if (trimmed === '') {
+        continue;
+      }
+      const key = trimmed.toLowerCase();
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      result.push(trimmed);
+    }
+    return result;
+  });
+
+function addProjectDateIssue(value, context) {
+  if (value.targetDate !== null && value.targetDate < value.startDate) {
+    context.addIssue({
+      code: 'custom',
+      path: ['targetDate'],
+      message: 'Target date must be on or after the start date.',
+    });
+  }
+}
+
+// Full project create/update input. projectSchema stays unchanged; updateProject
+// validates the merged project with this schema.
+export const projectInputSchema = z
+  .object({
+    title: titleInput,
+    description: z.string().optional().default(''),
+    startDate: friendlyDate,
+    targetDate: optionalDateInput,
+    status: projectStatus.default('planned'),
+    technologies: technologiesInput,
+    repoUrl: optionalUrlInput,
+    liveUrl: optionalUrlInput,
+  })
+  .superRefine(addProjectDateIssue);

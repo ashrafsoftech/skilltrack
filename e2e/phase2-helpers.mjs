@@ -25,6 +25,7 @@ export async function createTaskViaUi(
     planTitle = '',
     skillTitle = '',
     topicTitle = '',
+    projectTitle = '',
     opener = 'New Task',
   }
 ) {
@@ -45,6 +46,9 @@ export async function createTaskViaUi(
   }
   if (topicTitle) {
     await dialog.getByLabel('Topic').selectOption({ label: topicTitle });
+  }
+  if (projectTitle) {
+    await dialog.getByLabel('Project').selectOption({ label: projectTitle });
   }
   await dialog.getByRole('button', { name: 'Create Task' }).click();
   await expect(dialog).toBeHidden();

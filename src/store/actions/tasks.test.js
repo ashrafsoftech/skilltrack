@@ -116,7 +116,7 @@ describe('task validation and creation', () => {
 });
 
 describe('update and delete task', () => {
-  it('updates editable fields, validates merged task and preserves status/completedAt/createdAt/projectId', () => {
+  it('updates editable fields, validates merged task and preserves status/completedAt/createdAt and an unmentioned projectId', () => {
     const { data } = makeData();
     const withTask = createTask(
       data,
@@ -125,7 +125,8 @@ describe('update and delete task', () => {
     );
     const completed = toggleTaskComplete(withTask, withTask.tasks[0].id, LATER);
     const taskId = completed.tasks[0].id;
-    // Simulate a future project link in saved data; Phase 2 must preserve it.
+    // Existing saved project link from before Phase 3 must be preserved by an
+    // unrelated update that does not mention projectId.
     const withProject = {
       ...completed,
       projects: [
@@ -156,7 +157,6 @@ describe('update and delete task', () => {
         dueDate: '',
         status: 'pending',
         completedAt: null,
-        projectId: null,
         createdAt: 'bad',
       },
       LATER
@@ -170,6 +170,42 @@ describe('update and delete task', () => {
     expect(updated.createdAt).toBe(NOW);
     expect(updated.projectId).toBe('p-1');
     expect(next.activity).toHaveLength(activityBefore);
+  });
+
+  it('accepts changing or clearing projectId and rejects an unknown project', () => {
+    const { data } = makeData();
+    const withTask = createTask(data, { title: 'Assign me' }, NOW);
+    const taskId = withTask.tasks[0].id;
+    const withProject = {
+      ...withTask,
+      projects: [
+        {
+          id: 'p-1',
+          title: 'Project one',
+          description: '',
+          startDate: '2026-12-01',
+          targetDate: null,
+          status: 'planned',
+          technologies: [],
+          repoUrl: null,
+          liveUrl: null,
+          createdAt: NOW,
+          updatedAt: NOW,
+        },
+      ],
+    };
+
+    const assigned = updateTask(withProject, taskId, { projectId: 'p-1' }, LATER);
+    expect(assigned.tasks[0].projectId).toBe('p-1');
+
+    const cleared = updateTask(assigned, taskId, { projectId: null }, LATER);
+    expect(cleared.tasks[0].projectId).toBeNull();
+
+    const snapshot = JSON.stringify(withProject);
+    expect(() => updateTask(withProject, taskId, { projectId: 'missing' })).toThrow(
+      'Selected project was not found.'
+    );
+    expect(JSON.stringify(withProject)).toBe(snapshot);
   });
 
   it('rejects an invalid merged update and leaves stored data unchanged', () => {

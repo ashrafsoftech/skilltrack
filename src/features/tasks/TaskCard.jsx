@@ -7,8 +7,18 @@ import { Button } from '../../components/Button.jsx';
 import { Checkbox } from '../../components/Checkbox.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { getPriorityTone, PRIORITY_LABELS, getTaskDueStatus } from './taskHelpers.js';
+import { TaskProjectBadge } from './TaskProjectBadge.jsx';
 
-export function TaskCard({ task, todayString, linkLabel, onToggleComplete, onView, onEdit, onDelete }) {
+export function TaskCard({
+  task,
+  todayString,
+  linkLabel,
+  projectTitle = null,
+  onToggleComplete,
+  onView,
+  onEdit,
+  onDelete,
+}) {
   const isCompleted = task.status === 'completed';
   const dueStatus = getTaskDueStatus(task, todayString);
   const dueTone =
@@ -71,6 +81,7 @@ export function TaskCard({ task, todayString, linkLabel, onToggleComplete, onVie
                 {dueLabel}
               </StatusBadge>
               <StatusBadge tone="neutral">{linkLabel}</StatusBadge>
+              <TaskProjectBadge projectTitle={projectTitle} />
             </div>
           </div>
         </div>

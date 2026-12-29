@@ -45,3 +45,11 @@ export function getTaskLinkLabel(task, plansById, skillsById, topicsById) {
   }
   return 'Learning link';
 }
+
+// Returns the associated project's title, or null when unassigned/not found.
+export function getTaskProjectTitle(task, projectsById) {
+  if (!task.projectId || !projectsById?.has(task.projectId)) {
+    return null;
+  }
+  return projectsById.get(task.projectId).title;
+}

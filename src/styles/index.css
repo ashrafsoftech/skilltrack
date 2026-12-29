@@ -89,3 +89,21 @@
 .modal-panel {
   animation: modal-in 140ms ease-out;
 }
+
+/* My Projects grid (Phase 3 DESIGN.md section 2A): 1 column on phones,
+   2 columns from 768px and 3 columns from 1200px. */
+.projects-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .projects-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
