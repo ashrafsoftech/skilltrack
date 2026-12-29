@@ -87,9 +87,19 @@ export function deleteTopic(data, topicId, now = new Date().toISOString()) {
   // With no topics left, syncSkillCompletion keeps the skill's current state (case C).
   const result = syncSkillCompletion(skill, remainingTopics, now, 'sync');
   const nextData = replaceSkillTopics(dataWithoutTopic, skill.id, result.skill, result.topics);
+
+  // Phase 2 cascade: resources linked to this topic are removed; tasks keep
+  // their other links and only topicId is cleared. Activity is unchanged.
+  const cascadedData = {
+    ...nextData,
+    resources: nextData.resources.filter((resource) => resource.topicId !== topicId),
+    tasks: nextData.tasks.map((task) =>
+      task.topicId === topicId ? { ...task, topicId: null } : task
+    ),
+  };
   // Delete is never logged, even when it leaves the skill complete.
-  assertNoDanglingReferences(nextData);
-  return nextData;
+  assertNoDanglingReferences(cascadedData);
+  return cascadedData;
 }
 
 export function toggleTopicComplete(data, topicId, now = new Date().toISOString()) {

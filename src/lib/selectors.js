@@ -26,3 +26,77 @@ export function getPlanProgress(plan, skills, allTopics) {
 
   return Math.round((totalProgress / planSkills.length) * 100);
 }
+
+// Task date helpers: dates are "YYYY-MM-DD" calendar strings, so direct string
+// comparison works and avoids time-zone surprises from new Date(dateString).
+
+export function isTaskOverdue(task, todayString) {
+  return (
+    task.status === 'pending' &&
+    task.dueDate !== null &&
+    task.dueDate !== undefined &&
+    task.dueDate < todayString
+  );
+}
+
+export function getOverdueTasks(tasks, todayString) {
+  return tasks.filter((task) => isTaskOverdue(task, todayString));
+}
+
+// Approved boundary: today through today + 7 days inclusive is upcoming.
+// Completed tasks are neither overdue nor upcoming.
+export function isTaskUpcoming(task, todayString) {
+  if (task.status !== 'pending' || task.dueDate === null || task.dueDate === undefined) {
+    return false;
+  }
+  const end = getTaskUpcomingEnd(todayString);
+  return task.dueDate >= todayString && task.dueDate <= end;
+}
+
+// Kept as a small helper so the boundary lives in one place.
+function getTaskUpcomingEnd(todayString) {
+  const [year, month, day] = todayString.split('-').map(Number);
+  const date = new Date(year, month - 1, day + 7);
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${m}-${d}`;
+}
+
+export function getUpcomingTasks(tasks, todayString) {
+  return tasks.filter((task) => isTaskUpcoming(task, todayString));
+}
+
+export function filterTasks(tasks, filters = {}) {
+  const { status = 'all', priority = 'all', planId = 'all' } = filters;
+  return tasks.filter((task) => {
+    if (status !== 'all' && task.status !== status) {
+      return false;
+    }
+    if (priority !== 'all' && task.priority !== priority) {
+      return false;
+    }
+    if (planId !== 'all' && task.planId !== planId) {
+      return false;
+    }
+    return true;
+  });
+}
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+
+export function sortTasks(tasks, sortKey = 'due-asc') {
+  const list = tasks.slice();
+  if (sortKey === 'priority') {
+    return list.sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+  }
+  if (sortKey === 'created') {
+    return list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  }
+  // Default: due date soonest first, tasks without a due date last.
+  return list.sort((a, b) => {
+    if (a.dueDate === null && b.dueDate === null) return 0;
+    if (a.dueDate === null) return 1;
+    if (b.dueDate === null) return -1;
+    return a.dueDate.localeCompare(b.dueDate);
+  });
+}

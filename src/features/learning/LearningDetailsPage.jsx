@@ -14,14 +14,19 @@ import { ProgressBar } from '../../components/ProgressBar.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Toast } from '../../components/Toast.jsx';
 import { useToast } from '../../components/useToast.js';
+import { getRecommendedResourcesForPlan } from '../../data/recommendedResources.js';
 import { getPlanProgress } from '../../lib/selectors.js';
 import { useAppStore } from '../../store/useAppStore.js';
+import { ResourceFormModal } from '../resources/ResourceFormModal.jsx';
+import { TaskFormModal } from '../tasks/TaskFormModal.jsx';
 import {
   getPlanDeleteMessage,
   getSkillDeleteMessage,
   getTopicDeleteMessage,
 } from './deleteMessages.js';
 import { PlanFormModal } from './PlanFormModal.jsx';
+import { PlanResourcesSection } from './PlanResourcesSection.jsx';
+import { RecommendedResourcesSection } from './RecommendedResourcesSection.jsx';
 import { SkillCard } from './SkillCard.jsx';
 import { SkillFormModal } from './SkillFormModal.jsx';
 import { TopicFormModal } from './TopicFormModal.jsx';
@@ -34,6 +39,8 @@ export function LearningDetailsPage() {
   const plans = useAppStore((state) => state.data.plans);
   const skills = useAppStore((state) => state.data.skills);
   const topics = useAppStore((state) => state.data.topics);
+  const resources = useAppStore((state) => state.data.resources);
+  const tasks = useAppStore((state) => state.data.tasks);
   const updatePlan = useAppStore((state) => state.updatePlan);
   const deletePlan = useAppStore((state) => state.deletePlan);
   const createSkill = useAppStore((state) => state.createSkill);
@@ -44,6 +51,11 @@ export function LearningDetailsPage() {
   const updateTopic = useAppStore((state) => state.updateTopic);
   const deleteTopic = useAppStore((state) => state.deleteTopic);
   const toggleTopicComplete = useAppStore((state) => state.toggleTopicComplete);
+  const createResource = useAppStore((state) => state.createResource);
+  const updateResource = useAppStore((state) => state.updateResource);
+  const deleteResource = useAppStore((state) => state.deleteResource);
+  const toggleResourceComplete = useAppStore((state) => state.toggleResourceComplete);
+  const createTask = useAppStore((state) => state.createTask);
 
   const [expandedSkillIds, setExpandedSkillIds] = useState(() => new Set());
   const [planFormOpen, setPlanFormOpen] = useState(false);
@@ -54,6 +66,12 @@ export function LearningDetailsPage() {
     skillId: null,
     topic: null,
   });
+  const [resourceForm, setResourceForm] = useState({
+    open: false,
+    mode: 'create',
+    resource: null,
+  });
+  const [taskForm, setTaskForm] = useState({ open: false, prefill: null });
   const [deleteTarget, setDeleteTarget] = useState(null);
   const { toast: localToast, showToast, dismiss } = useToast();
 
@@ -90,6 +108,13 @@ export function LearningDetailsPage() {
     .filter((skill) => skill.planId === plan.id)
     .slice()
     .sort((a, b) => a.order - b.order);
+  const planResources = resources
+    .filter((resource) => resource.planId === plan.id)
+    .slice()
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  const recommendations = getRecommendedResourcesForPlan(plan);
+  const skillsById = new Map(planSkills.map((skill) => [skill.id, skill]));
+  const topicsById = new Map(topics.map((topic) => [topic.id, topic]));
   const progress = getPlanProgress(plan, skills, topics);
   const isCompleted = plan.status === 'completed';
 
@@ -143,6 +168,27 @@ export function LearningDetailsPage() {
     setTopicForm((previous) => ({ ...previous, open: false }));
   }
 
+  function handleResourceSubmit(values) {
+    if (resourceForm.mode === 'edit' && resourceForm.resource) {
+      updateResource(resourceForm.resource.id, values);
+      showToast(`Updated resource “${values.title}”.`);
+    } else {
+      createResource(values);
+      showToast(`Added resource “${values.title}”.`);
+    }
+    setResourceForm((previous) => ({ ...previous, open: false }));
+  }
+
+  function handleTaskSubmit(values) {
+    createTask(values);
+    showToast(`Created task “${values.title}”.`);
+    setTaskForm({ open: false, prefill: null });
+  }
+
+  function openTaskForm(prefill) {
+    setTaskForm({ open: true, prefill: { planId: plan.id, ...prefill } });
+  }
+
   function handleConfirmDelete() {
     if (!deleteTarget) {
       return;
@@ -164,6 +210,10 @@ export function LearningDetailsPage() {
       deleteTopic(deleteTarget.topic.id);
       showToast(`Deleted topic “${deleteTarget.topic.title}”.`);
     }
+    if (deleteTarget.type === 'resource') {
+      deleteResource(deleteTarget.resource.id);
+      showToast(`Deleted resource “${deleteTarget.resource.title}”.`);
+    }
     setDeleteTarget(null);
   }
 
@@ -171,13 +221,17 @@ export function LearningDetailsPage() {
   let deleteMessage = null;
   if (deleteTarget?.type === 'plan') {
     deleteTitle = `Delete plan “${plan.title}”?`;
-    deleteMessage = getPlanDeleteMessage(plan, skills, topics);
+    deleteMessage = getPlanDeleteMessage(plan, skills, topics, resources, tasks);
   } else if (deleteTarget?.type === 'skill') {
     deleteTitle = `Delete skill “${deleteTarget.skill.title}”?`;
-    deleteMessage = getSkillDeleteMessage(deleteTarget.skill, topics);
+    deleteMessage = getSkillDeleteMessage(deleteTarget.skill, topics, resources, tasks);
   } else if (deleteTarget?.type === 'topic') {
     deleteTitle = `Delete topic “${deleteTarget.topic.title}”?`;
-    deleteMessage = getTopicDeleteMessage(deleteTarget.topic, topics);
+    deleteMessage = getTopicDeleteMessage(deleteTarget.topic, topics, resources, tasks);
+  } else if (deleteTarget?.type === 'resource') {
+    deleteTitle = `Delete resource “${deleteTarget.resource.title}”?`;
+    deleteMessage =
+      'This will permanently remove the resource. Your plan, skills, topics and activity history are kept.';
   }
 
   return (
@@ -191,6 +245,10 @@ export function LearningDetailsPage() {
           Back to My Learning
         </Link>
         <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => openTaskForm({})}>
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+            Add Task
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => setPlanFormOpen(true)}>
             Edit Plan
           </Button>
@@ -293,6 +351,10 @@ export function LearningDetailsPage() {
                   onAddTopic={() =>
                     setTopicForm({ open: true, mode: 'create', skillId: skill.id, topic: null })
                   }
+                  onAddTask={() => openTaskForm({ skillId: skill.id })}
+                  onAddTaskForTopic={(topic) =>
+                    openTaskForm({ skillId: topic.skillId, topicId: topic.id })
+                  }
                   onEditSkill={() =>
                     setSkillForm({ open: true, mode: 'edit', skill })
                   }
@@ -314,6 +376,22 @@ export function LearningDetailsPage() {
         )}
       </section>
 
+      <PlanResourcesSection
+        resources={planResources}
+        skillsById={skillsById}
+        topicsById={topicsById}
+        onAdd={() =>
+          setResourceForm({ open: true, mode: 'create', resource: null })
+        }
+        onEdit={(resource) =>
+          setResourceForm({ open: true, mode: 'edit', resource })
+        }
+        onDelete={(resource) => setDeleteTarget({ type: 'resource', resource })}
+        onToggle={(resourceId) => toggleResourceComplete(resourceId)}
+      />
+
+      <RecommendedResourcesSection plan={plan} recommendations={recommendations} />
+
       <PlanFormModal
         isOpen={planFormOpen}
         mode="edit"
@@ -334,6 +412,22 @@ export function LearningDetailsPage() {
         topic={topicForm.topic}
         onClose={() => setTopicForm((previous) => ({ ...previous, open: false }))}
         onSubmit={handleTopicSubmit}
+      />
+      <ResourceFormModal
+        isOpen={resourceForm.open}
+        mode={resourceForm.mode}
+        resource={resourceForm.resource}
+        planId={plan.id}
+        planTitle={plan.title}
+        onClose={() => setResourceForm((previous) => ({ ...previous, open: false }))}
+        onSubmit={handleResourceSubmit}
+      />
+      <TaskFormModal
+        isOpen={taskForm.open}
+        mode="create"
+        prefill={taskForm.prefill}
+        onClose={() => setTaskForm({ open: false, prefill: null })}
+        onSubmit={handleTaskSubmit}
       />
 
       <ConfirmDialog

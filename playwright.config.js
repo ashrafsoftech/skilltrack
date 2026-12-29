@@ -4,7 +4,15 @@ import { defineConfig, devices } from '@playwright/test';
 // The capture script (e2e/capture.mjs) is run separately with `npm run capture`.
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: ['**/capture.mjs', '**/review-capture.mjs', '**/routes.mjs', '**/helpers.mjs'],
+  testIgnore: [
+    '**/capture.mjs',
+    '**/review-capture.mjs',
+    '**/capture-phase2.mjs',
+    '**/review-capture-phase2.mjs',
+    '**/routes.mjs',
+    '**/helpers.mjs',
+    '**/phase2-helpers.mjs',
+  ],
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],

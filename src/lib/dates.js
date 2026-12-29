@@ -34,3 +34,11 @@ export function getWeekRange(todayString) {
 export function getTodayString(now = new Date()) {
   return formatLocalDate(now);
 }
+
+// Add (or subtract) whole days to a "YYYY-MM-DD" date using the local calendar.
+// The Date constructor handles month and year boundaries.
+export function addDays(dateString, days) {
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(year, month - 1, day + days);
+  return formatLocalDate(date);
+}

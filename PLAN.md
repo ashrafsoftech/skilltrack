@@ -1,8 +1,539 @@
+# SkillTrack — Phase 2 Plan (Tasks and Resources)
+
+> **Phase 2 status: implementation complete; awaiting owner approval of the
+> handoff.** This section is the Phase 2 record; the Phase 1 and Phase 0 records
+> below are preserved as written. Phase 2 instruction file:
+> `docs/planning/PHASE_2_INSTRUCTIONS.md` (Revision 2, approved by the owner).
+> Review round numbering for Phase 2 restarted at 1; the two-submission review
+> reached `APPROVED` for both submissions in round 3. Phase 3 has not started.
+
+## P2.1 Goal
+
+Implement Phase 2 — Tasks and Resources on top of the approved Phase 0 and
+Phase 1 foundation: task CRUD, completion, due dates, priority, plan/skill/topic
+assignment, filters, sorting, overdue/upcoming indicators and task dialogs on
+`/tasks`; resources, recommended resources and an Add Task entry point in
+Learning Details; the approved delete-cascade extension; exact activity logging;
+tests, captures, Gemini design/review, docs and handoff. No Phase 3+ work.
+
+## P2.2 Preflight findings (2026-12-28)
+
+- Repository: `main` at commit `52648fb` ("complete Phase 1 Learning Core",
+  matching `origin/main`), with the owner-approved Phase 1 closure edits to
+  `PLAN.md`/`README.md` and `docs/planning/PHASE_2_INSTRUCTIONS.md` untracked.
+  No unexpected repository changes were found.
+- Baseline before edits: `npm run lint` clean, `npm test` 15 files / 155 tests
+  passed, `npm run build` passed, Playwright 70 tests passed (50 Phase 0 + 20
+  Phase 1) against a SkillTrack dev server on port 5174 (an unrelated app was
+  listening on 5173, so SkillTrack checks use 5174 without touching it).
+- Gemini quota before design: 91% remaining (above the 10% stop threshold).
+
+## P2.3 Scope (approved)
+
+- Store actions (`src/store/actions/tasks.js`, `resources.js`) following the
+  Phase 1 pure-action pattern; exact activity events `task-created`,
+  `task-completed`, `resource-completed`; excluded events not logged.
+- Selectors/date helpers: overdue (pending, due before today), **upcoming =
+  pending and today ≤ dueDate ≤ today + 7 days inclusive; completed tasks are
+  neither**; filters status/priority/plan; sort due date/priority/created date;
+  `addDays`; no weekly selector (deferred to Phase 4).
+- Zod input validation for tasks/resources; link hierarchy + ownership checks.
+- `src/data/recommendedResources.js` frozen; **category matching between
+  Frontend, Backend and Design plans and recommendations**; honest empty state;
+  read-only (no Add to My Resources).
+- Real `/tasks` page with task list, completion, filters, sort, overdue/upcoming
+  indicators and create/edit/details/delete dialogs at 1440px and 390px.
+- Learning Details additive UI: Resources section (CRUD, plan/skill/topic links,
+  saved/completed, external link), Recommended Resources section, and an **Add
+  Task entry point** pre-linked to the current plan and optionally skill/topic
+  (shared `TaskFormModal`; full task management stays on `/tasks`).
+- Approved narrowly scoped Phase 1 delete-cascade extension: deleting a plan,
+  skill or topic removes associated resources and clears task links per
+  `TECHNICAL_PLAN.md` section 5; existing Phase 1 wording/behavior preserved
+  when no tasks/resources are affected.
+- Unit and Playwright tests, `captures/phase-2/`, two-submission Gemini review
+  (`/tasks` = Submission A, Learning Details resource management = Submission
+  B; same round number; max 3 rounds overall; per-submission verdicts recorded),
+  docs and handoff.
+
+## P2.4 Not building in Phase 2
+
+- No projects/project assignment UI (`projectId` stays optional, no project
+  functionality), Dashboard, Progress page/charts, Achievements, weekly goal or
+  weekly task selector, reminders/notifications, Priority 2/3 features, new
+  /resources route, duplicate task management in Learning Details, new
+  dependencies or architecture changes.
+
+## P2.5 Design requirements (full text of DESIGN_BRIEF.md)
+
+# SkillTrack --- UI/UX Design Brief
+
+## 1. Design Objective
+
+Create a modern, polished and professional SaaS-style application that
+makes learning and personal development feel organised and manageable.
+
+The interface should communicate: - Clarity. - Progress. - Focus. -
+Productivity. - Professionalism. - Simplicity.
+
+SkillTrack should look like a credible product that could be used daily
+by students, developers and professionals.
+
+## 2. Overall Visual Direction
+
+Use a modern productivity-dashboard aesthetic.
+
+The interface should feature: - Clean layouts. - Clear visual
+hierarchy. - Consistent spacing. - Well-designed cards. - Subtle borders
+and shadows. - Readable typography. - Balanced use of colour. -
+Carefully designed empty states. - Smooth but restrained interactions.
+
+Avoid: - Excessive gradients. - Excessive glassmorphism. - Too many
+decorative elements. - Overcrowded dashboards. - Unnecessary
+animations. - Childish gamification. - Inconsistent component styles.
+
+The interface should prioritise usability over decoration.
+
+## 3. Colour System
+
+Develop a consistent colour system that supports Light and Dark themes.
+
+A possible starting direction is:
+
+### Primary colour
+
+Use a professional indigo or blue-violet accent to communicate focus,
+progress and technology.
+
+### Supporting colours
+
+-   Green for completed activities and positive progress.
+-   Amber for warnings and upcoming deadlines.
+-   Red for errors and overdue items.
+-   Neutral greys for backgrounds, borders and secondary text.
+
+These colours should be used consistently and should not overwhelm the
+interface.
+
+Define colours using reusable CSS variables or design tokens.
+
+Do not scatter arbitrary colour values throughout components.
+
+## 4. Typography
+
+Use a modern, highly readable sans-serif typeface.
+
+Typography should establish a clear hierarchy between: - Page titles. -
+Section headings. - Card titles. - Body text. - Descriptions. -
+Labels. - Supporting information.
+
+Use consistent font sizes, weights and line heights.
+
+Avoid excessively small text, especially on mobile screens.
+
+## 5. Application Layout
+
+### Main desktop layout
+
+Use a dashboard-style application structure.
+
+The main layout should contain:
+
+**Sidebar** - SkillTrack logo and name. - Dashboard. - My Learning. -
+Explore Roadmaps. - My Tasks. - My Projects. - Progress. -
+Achievements. - Profile and Settings.
+
+**Main content area** - Page heading. - Relevant actions. - Main page
+content. - Cards, lists, charts or tables where appropriate.
+
+**Top navigation area**
+
+May contain: - Page context or breadcrumb. - Search, where useful. -
+Notification indicator. - User profile menu. - Theme-related access
+where appropriate.
+
+The layout should remain consistent across the application.
+
+### Mobile layout
+
+The desktop sidebar should not simply be squeezed onto mobile.
+
+Use an appropriate mobile navigation pattern, such as a collapsible
+navigation drawer or compact bottom navigation.
+
+Ensure that the primary actions remain easy to access.
+
+## 6. Dashboard Design
+
+The dashboard should provide a useful summary without overwhelming the
+user.
+
+Suggested content order: 1. Welcome section. 2. Key learning statistics.
+3. Active learning plans. 4. Upcoming tasks. 5. Project overview. 6.
+Weekly learning goal. 7. Recent activity.
+
+Use cards and progress indicators where they improve understanding.
+
+Every statistic must be derived from actual application data.
+
+## 7. Learning Plan Design
+
+Learning plans should be easy to browse and understand.
+
+Each plan card may show: - Plan title. - Short description. -
+Category. - Progress percentage. - Completion indicator. - Number of
+skills. - Optional target date.
+
+The plan details page should clearly distinguish completed, active and
+upcoming learning activities.
+
+Use expandable sections for detailed topics and tasks.
+
+## 8. Roadmap Design
+
+Roadmaps should communicate a clear learning journey.
+
+Each roadmap should show: - Title. - Description. - Difficulty. -
+Estimated duration, when defined. - Skills or stages. - A clear preview
+action. - An action to add the roadmap to My Learning.
+
+Use visual stage indicators where useful.
+
+Do not make roadmaps unnecessarily complicated.
+
+## 9. Task Design
+
+Tasks should be easy to scan and manage.
+
+Use clear visual distinctions for: - Pending tasks. - Completed tasks. -
+Upcoming deadlines. - Overdue tasks. - High-priority tasks.
+
+Provide useful filtering and sorting controls.
+
+Task creation and editing should use simple, accessible forms.
+
+## 10. Project Design
+
+Projects should be presented in a clean card or list layout.
+
+Each project should communicate: - Project name. - Description. -
+Status. - Progress. - Relevant dates. - Technologies used.
+
+Project details should organise milestones, tasks and links into clear
+sections.
+
+Do not overload the project overview with every detail.
+
+## 11. Progress and Achievement Design
+
+Use charts, progress bars and achievement cards to communicate real
+progress.
+
+Charts should have: - Clear labels. - Understandable scales. -
+Meaningful data. - Responsive dimensions. - Accessible supporting text.
+
+Achievement elements should be subtle and professional.
+
+## 12. Light, Dark and System Themes
+
+Theme support is a core design requirement, not a decorative
+afterthought.
+
+Implement three modes:
+
+### Light
+
+Use light backgrounds, readable dark text and appropriate borders.
+
+### Dark
+
+Use dark neutral backgrounds, readable light text and carefully selected
+accent colours.
+
+### System
+
+Follow the operating system or browser's preferred colour scheme.
+
+System should be the default for new users.
+
+### Behaviour
+
+-   Detect the system preference.
+-   React to system preference changes when System mode is active.
+-   Preserve manually selected Light or Dark mode.
+-   Persist the user's selection.
+-   Apply the selected theme across every page and component.
+-   Ensure charts, forms, modals, menus and notifications support both
+    themes.
+-   Avoid a visible flash of the wrong theme during initial page
+    loading.
+
+Use centralised theme tokens rather than implementing themes separately
+in every component.
+
+## 13. Responsive Design
+
+The application must work well across: - Large desktop screens. -
+Standard laptop screens. - Tablets. - Mobile phones.
+
+Test at a minimum of: - Desktop: 1440px viewport width. - Mobile: 390px
+viewport width.
+
+### Responsive requirements
+
+-   No horizontal overflow.
+-   No clipped content.
+-   Navigation must remain usable.
+-   Cards should adapt to available width.
+-   Forms should remain accessible.
+-   Tables should have an appropriate mobile presentation.
+-   Buttons and interactive controls should be comfortable to use.
+-   Text should remain readable.
+
+Do not treat responsive design as a final cosmetic task. Consider it
+throughout development.
+
+## 14. Components and Consistency
+
+Build reusable components where appropriate.
+
+Potential shared components include: - Sidebar. - Top navigation. - Page
+header. - Statistic card. - Learning plan card. - Roadmap card. -
+Project card. - Task item. - Progress bar. - Status badge. - Modal. -
+Form controls. - Empty state. - Confirmation dialog. - Toast or feedback
+message.
+
+Components should use consistent spacing, typography, colours and
+interaction patterns.
+
+Avoid creating separate versions of the same component without a clear
+reason.
+
+## 15. Accessibility and Interaction
+
+The interface should support: - Clear keyboard focus. - Accessible form
+labels. - Appropriate colour contrast. - Meaningful button labels. -
+Clear validation messages. - Understandable status indicators. -
+Appropriate confirmation before destructive actions.
+
+Do not rely on colour alone to communicate status.
+
+Animations should be restrained and should respect reduced-motion
+preferences.
+
+## 16. Design Review Requirements
+
+Gemini should review the implemented interface using screenshots.
+
+The visual review should check: 1. Visual hierarchy. 2. Alignment and
+spacing. 3. Typography. 4. Colour consistency. 5. Component consistency.
+6. Desktop layout. 7. Mobile layout. 8. Light theme. 9. Dark theme. 10.
+Usability and accessibility concerns.
+
+Review screenshots at 1440px and 390px.
+
+When issues are found, provide specific, actionable corrections rather
+than vague opinions.
+
+The implementation should go through the agreed review and correction
+process, with a maximum of three correction rounds for each review
+cycle.
+
+## 17. Final Design Standard
+
+SkillTrack should feel like a cohesive, production-quality SaaS product.
+
+Every screen should appear to belong to the same application.
+
+The design must support the actual functionality and should never use
+attractive but misleading placeholder interactions.
+
+## P2.6 Phase 2 design task (for Gemini)
+
+Extend the approved Phase 0/Phase 1 visual system (tokens in
+`src/styles/tokens.css`, existing components) to cover Phase 2. Provide
+concrete, numbered spec values (px, rem, weights, token names) for the
+following. Keep the existing look: neutral slate surfaces, indigo primary,
+restrained semantic colours, 1px borders, 12px card radius, existing fonts.
+
+Existing tokens: `--bg`, `--surface`, `--surface-muted`, `--surface-elevated`,
+`--border`, `--border-strong`, `--fg`, `--fg-muted`, `--primary`,
+`--primary-hover`, `--primary-fg`, `--primary-subtle`, `--success`,
+`--success-subtle`, `--warning`, `--warning-subtle`, `--danger`,
+`--danger-subtle`, `--radius-sm/md/lg`, `--shadow-sm`, `--shadow-hover`.
+
+Specify:
+
+1. **My Tasks page (`/tasks`)** — desktop 1440px and mobile 390px layout:
+   page header with primary "New Task" action; a task overview/filter bar
+   (status filter, priority filter, plan filter, sort control) — use
+   segmented controls/selects consistent with My Learning, no project or
+   weekly controls; task list cards/rows with title, description, due date or
+   "No due date", priority badge, completion checkbox, linked plan/skill/topic
+   path, created date and edit/details/delete actions. Show how pending,
+   completed (muted/strikethrough), overdue (danger), upcoming (warning) and
+   high-priority states are visually distinguished with tokens + icon/text,
+   never colour alone. Empty states (no tasks, no filter matches).
+2. **Task dialogs** — create/edit task dialog fields (title, description,
+   due date, priority select default medium, optional learning plan, optional
+   skill, optional topic, with dependent selects), spacing, inline validation
+   message placement, footer actions; read-only details dialog layout
+   (definition list of task info, Edit/Delete actions); mobile 390px layout
+   and scrolling; focus/Escape/backdrop behaviour inherited from Modal.
+3. **Learning Details additions** — Resources section (header + Add Resource
+   action, resource cards/rows with type badge, title, description, external
+   link, saved/completed status toggle, association label, edit/delete);
+   Recommended Resources section (visually distinct read-only reference
+   cards/list, external link, empty state); "Add Task" entry point placement
+   in Learning Details (e.g. near Skills & Topics header or plan summary) that
+   opens the shared task dialog pre-linked to the plan/skill/topic. Keep the
+   existing plan/skills/topics layout intact.
+4. **Resource dialogs** — add/edit resource fields (title, type select, URL
+   with note-optional hint, description, optional skill/topic), validation
+   states, footer actions, mobile layout.
+5. **Delete confirmations** — updated ConfirmDialog wording showing removed
+   resources and kept tasks/activity; keep danger styling from Phase 1.
+6. **States and accessibility** — focus rings, checkbox/button sizes (40px+
+   mobile touch targets), status not by colour alone, contrast, reduced
+   motion, screen-reader labels for task/resource actions, and no horizontal
+   overflow at 1440/390.
+7. **Theme notes** — Light and Dark using existing tokens; only propose a new
+   token if essential and give both values.
+
+Review page decision (Owner decision 11): two submissions per round — (A)
+`/tasks` at 1440/390, (B) `/learning/:planId` resource management and
+recommended resources at 1440/390, default System theme (Light-resolved),
+real UI-created data, reproducible steps recorded in PLAN.md.
+
+## P2.7 Decisions recorded (owner-approved)
+
+- Phase 1 delete-cascade extension allowed and narrowly scoped.
+- Learning Details Add Task entry point; no duplicated task management.
+- Recommended resources category matching (Frontend, Backend, Design); no
+  Add to My Resources.
+- Two-submission Gemini review per round; max 3 rounds overall; per-submission
+  verdicts.
+- Upcoming boundary: today..today+7 inclusive; earlier pending = overdue;
+  completed tasks neither.
+- `projectId` optional preserved, no project UI.
+- Weekly task selector deferred to Phase 4.
+
+## P2.8 Review-round record (Phase 2)
+
+Two submissions per round: **A = `/tasks`**, **B = Learning Details resource
+management** (`/learning/:planId`). Each submission uses the global review
+command with `screenshots/desktop.png` and `screenshots/mobile.png`; both are
+part of the same round; maximum 3 rounds overall for Phase 2. `REVIEW.md` is
+overwritten by each submission, so both verdicts/stamps are recorded here.
+
+| Round | Submission | Page | Result | New `REVIEW.md` produced with stamp? | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | A | `/tasks` (1440/390, default Light) | `CHANGES_REQUESTED` | Yes — `REVIEWED_BY: agy`, `round=1/3`, `verdict=CHANGES`, conversation `7c4fb820-51c5-4926-b279-e52fcdf4440a` | 1) mobile Filter & Sort toolbar should be a 2-column grid with Status full-width on top — fixed (`grid-cols-2`, status full width). 2) desktop `Status` should not stretch; `Sort by` separated via `margin-left: auto` — fixed. 3) desktop Top Bar right side has only the theme toggle; notification indicator and user profile menu missing — declined notification/avatar as non-functional controls (see P2.9). |
+| 1 | B | `/learning/:planId` resources + recommended (1440/390, default Light) | `CHANGES_REQUESTED` | Yes — `REVIEWED_BY: agy`, `round=1/3`, `verdict=CHANGES`, conversation `402c752d-2861-453b-9ec3-908ed6122c38` | 1) mobile skill card secondary row overflows and wraps the Delete icon to an orphan line — fixed by placing the progress pill on its own row and the `+ Add Topic` + icon actions in one `flex-shrink-0` row. |
+| 2 | A | `/tasks` | `CHANGES_REQUESTED` | Yes — `REVIEWED_BY: agy`, `round=2/3`, `verdict=CHANGES`, conversation `86056536-6d09-4131-9936-37c26a4893a6` | 1) completed task showed redundant `Completed` + `Done` badges — fixed to one success-styled `Completed` badge with checkmark icon. 2) mobile `Sort by` sat alone in half a row — fixed to span both columns on mobile. |
+| 2 | B | `/learning/:planId` resources + recommended | `APPROVED` | Yes — `REVIEWED_BY: agy`, `round=2/3`, `verdict=APPROVED`, conversation `74d5bb1e-c3e8-4310-adec-d4540771764b` | No corrections requested for Submission B. |
+| 3 | A | `/tasks` | `APPROVED` | Yes — `REVIEWED_BY: agy`, `round=3/3`, `verdict=APPROVED`, conversation `d5154067-c825-4506-961a-629be67a0fab` | No corrections requested. |
+| 3 | B | `/learning/:planId` resources + recommended | `APPROVED` | Yes — `REVIEWED_BY: agy`, `round=3/3`, `verdict=APPROVED`, conversation `cb18cb49-264a-4c76-823c-eef5afb316da` | No corrections requested. |
+
+Overall Phase 2 review status: both latest submissions (round 3 A and B) are
+`APPROVED`. The latest `REVIEW.md` on disk is Submission B round 3 with the
+`REVIEWED_BY: agy` stamp; Submission A round 3's verdict is recorded from the
+actual printed `RESULT: APPROVED` and its stamp above.
+
+**Review capture substitution (owner-approved, same as Phase 1):** the global
+`shoot.mjs` starts from empty storage, so `e2e/review-capture-phase2.mjs`
+(`npm run capture:review:phase2 -- A|B`) creates real data through the UI and
+writes exactly `screenshots/desktop.png` and `screenshots/mobile.png` after
+clearing older `.png` files from `screenshots/`. Reproducible setup:
+1. Open `/roadmaps`, click **Add to My Learning** on **Frontend Development**.
+2. On `/tasks`, create via dialogs: *Review Flexbox and Grid* (due yesterday,
+   high, plan Frontend Development, skill HTML & CSS Fundamentals, topic
+   Flexbox and Grid), *Build a React component* (due today+3, medium, plan,
+   skill React Basics), *Set up Vite project* (due today, low, plan); mark
+   *Set up Vite project* complete.
+3. On the plan's Learning Details, add resources via dialog: *MDN Web Docs*
+   (documentation, plan-level, saved), *React Learn Tutorial* (tutorial, skill
+   React Basics, saved), *Semantic HTML notes* (note, skill HTML & CSS
+   Fundamentals, topic Semantic HTML); mark it completed.
+4. Submission A captures `/tasks`; Submission B captures `/learning/:planId`.
+   Both at 1440×900 and 390×844, default System theme resolved to Light.
+
+## P2.9 Deviations from DESIGN.md
+
+1. **Desktop top-bar notification indicator and user profile menu not added**
+   (round 1 Submission A item 3 declined in part, same as Phase 1): the project
+   rules forbid non-functional controls and those features are not Phase 2
+   scope. The functional theme toggle is present.
+2. **Token names and system font stack kept from Phase 0/1** (DESIGN.md lists
+   alternate names such as `--bg-canvas`, `--text-primary`); existing role
+   tokens and system fonts are used, with no new dependencies/font downloads.
+3. **DESIGN.md resource types mention `Course`/`Book`/`Other`; the approved
+   data model uses video, article, documentation, tutorial and note**, so the
+   UI shows those five approved types.
+4. **Resource completion is a `Mark Completed` / `Mark Saved` button plus a
+   status badge** (DESIGN.md allows a toggle/badge); the Resource entity has no
+   `completedAt` field, so no completion timestamp is stored or shown.
+5. **Task details footer uses `Mark Complete`/`Mark Pending`, `Edit`, `Delete`**
+   with the existing `Modal` and `ConfirmDialog` components; delete confirm
+   title uses the task title (`Delete task “<title>”?`) and wording states what
+   is removed and kept.
+6. **Phase 1 delete-cascade messages keep the exact Phase 1 wording when no
+   tasks/resources are affected** (required by the approved instructions), and
+   show the cascade sentence when affected.
+7. **Review capture substitution** as recorded in P2.8 (owner-approved).
+8. **Top-bar / other shell elements** (e.g. notification indicator, profile
+   menu) are not functional and were not added.
+
+## P2.10 Outstanding items and known limitations
+
+- Phase 3 has not started and must wait for explicit owner approval of Phase 2.
+- Notification indicator and user profile menu are not implemented by design
+  (declined round 1 Submission A item 3; see P2.9).
+- Project assignment UI is deferred to Phase 3; `projectId` stays optional and
+  existing values are preserved by task updates (Owner decision 1).
+- Weekly learning task selector/goal are deferred to Phase 4 (Owner decision 6).
+- Gemini's Phase 2 review was limited to two submissions per round (Learning
+  Details resource management and `/tasks`, Light-resolved default theme, two
+  images each); modals, Dark theme, other pages, keyboard behaviour and storage
+  states were covered by `captures/phase-2/` and Playwright, not by Gemini.
+- Recommended resources are static curated links; matching is category-based
+  (Frontend/Backend/Design) per Owner decision 10.
+- `screenshots/` contains only Submission B's final images (last written);
+  Submission A's approved round-3 images were overwritten by B in the same
+  round (each submission writes the same two filenames). Both verdicts are
+  recorded in P2.8.
+
+## P2.11 Phase 2 checklist
+
+- [x] Preflight and baseline (155 unit, 70 e2e, lint, build) passed
+- [x] Gemini quota check (91%) and design (`DESIGN_OK`)
+- [x] Store actions tasks/resources/activity and selectors/date helpers
+- [x] Validation schemas and link/recommended resources data
+- [x] Learning Details: resources, recommended resources, Add Task entry point
+- [x] Delete cascades and messages; activity logging
+- [x] My Tasks page and task dialogs
+- [x] Unit tests (20 files, 185 tests) and Playwright tests (83 tests)
+- [x] Captures `captures/phase-2/` (48 images) and two review submissions
+- [x] Gemini review rounds 1–3 (A and B) — latest both `APPROVED`
+- [x] Documentation (README, PLAN, LEARNING_NOTES)
+- [ ] Owner review and approval of Phase 2 (required before Phase 3)
+
+---
+
 # SkillTrack — Phase 1 Plan (Learning Core)
 
-> Current phase. The Phase 0 record follows unchanged below this Phase 1 section.
+> **Phase 1 status: complete and owner-approved (2026-12-28).** The owner accepted
+> the documented `syncSkillCompletion` fourth-parameter deviation. Phase 2 has not
+> started. The Phase 1 and Phase 0 records below are preserved as written.
 > Phase 1 instruction file: `docs/planning/PHASE_1_INSTRUCTIONS.md` (approved by the owner).
 > Round numbering for Phase 1 starts again at 1.
+>
+> **Closure verification (2026-12-28):** Git was clean at commit `52648fb`
+> ("complete Phase 1 Learning Core", matching `origin/main`). Re-run checks
+> passed: `npm run lint` clean, `npm test` 15 files / 155 tests passed,
+> `npm run build` passed, and the full Playwright suite 70 tests passed (50
+> Phase 0 + 20 Phase 1) against a SkillTrack dev server. No implementation or
+> approved specification files were changed.
 
 ## P1.1 Goal
 
@@ -642,8 +1173,10 @@ the content and setup steps above are deterministic.
 
 ## P1.12 Outstanding items and known limitations
 
-- Phase 2 has not started and must wait for the owner's explicit approval of
-  Phase 1.
+- Phase 1 was approved by the owner on 2026-12-28. Phase 2 has not started and
+  requires owner approval of the Phase 2 instructions before work begins.
+- The owner accepted the documented `syncSkillCompletion` optional fourth
+  `action` parameter deviation when approving Phase 1.
 - The notification indicator and user avatar/menu from DESIGN.md are not
   implemented by design (declined part of round 1 item 1; see P1.11).
 - The My Learning search input from DESIGN.md is not implemented (not in
@@ -671,7 +1204,7 @@ the content and setup steps above are deterministic.
 - [x] Gemini review rounds 1 (`CHANGES_REQUESTED`) and 2 (`APPROVED`)
 - [x] README, PLAN and LEARNING_NOTES updates
 - [x] Final verification and owner handoff
-- [ ] Owner review and approval of Phase 1 (required before Phase 2)
+- [x] Owner review and approval of Phase 1 (approved 2026-12-28; the documented `syncSkillCompletion` fourth-parameter deviation was accepted)
 
 ## P1.14 Commands and results (Phase 1)
 

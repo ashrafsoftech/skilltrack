@@ -77,14 +77,28 @@ export function deletePlan(data, planId) {
   const skillIds = new Set(
     data.skills.filter((skill) => skill.planId === planId).map((skill) => skill.id)
   );
+  const topicIds = new Set(
+    data.topics.filter((topic) => skillIds.has(topic.skillId)).map((topic) => topic.id)
+  );
 
-  // Phase 1 has no tasks or resources yet, so only skills and topics cascade.
-  // Activity entries are kept unchanged.
+  // Phase 2 cascade: resources are removed with their plan/skill/topic; tasks
+  // are kept with their plan/skill/topic links cleared. Activity is unchanged.
   const nextData = {
     ...data,
     plans: data.plans.filter((plan) => plan.id !== planId),
     skills: data.skills.filter((skill) => skill.planId !== planId),
     topics: data.topics.filter((topic) => !skillIds.has(topic.skillId)),
+    resources: data.resources.filter(
+      (resource) =>
+        resource.planId !== planId &&
+        !skillIds.has(resource.skillId) &&
+        !topicIds.has(resource.topicId)
+    ),
+    tasks: data.tasks.map((task) =>
+      task.planId === planId || skillIds.has(task.skillId) || topicIds.has(task.topicId)
+        ? { ...task, planId: null, skillId: null, topicId: null }
+        : task
+    ),
   };
   assertNoDanglingReferences(nextData);
   return nextData;

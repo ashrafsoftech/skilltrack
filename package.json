@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "capture": "node e2e/capture.mjs",
-    "capture:review": "node e2e/review-capture.mjs"
+    "capture:review": "node e2e/review-capture.mjs",
+    "capture:phase2": "node e2e/capture-phase2.mjs",
+    "capture:review:phase2": "node e2e/review-capture-phase2.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

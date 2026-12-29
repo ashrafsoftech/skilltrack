@@ -65,11 +65,23 @@ export function deleteSkill(data, skillId) {
     throw new Error('Skill not found.');
   }
 
-  // Phase 1 has no resources yet, so only the skill's topics cascade.
+  // Phase 2 cascade: resources are removed with their skill/topics; tasks are
+  // kept with skillId/topicId cleared and planId preserved. Activity is unchanged.
+  const topicIds = new Set(
+    data.topics.filter((topic) => topic.skillId === skillId).map((topic) => topic.id)
+  );
   const nextData = {
     ...data,
     skills: data.skills.filter((skill) => skill.id !== skillId),
     topics: data.topics.filter((topic) => topic.skillId !== skillId),
+    resources: data.resources.filter(
+      (resource) => resource.skillId !== skillId && !topicIds.has(resource.topicId)
+    ),
+    tasks: data.tasks.map((task) =>
+      task.skillId === skillId || topicIds.has(task.topicId)
+        ? { ...task, skillId: null, topicId: null }
+        : task
+    ),
   };
   assertNoDanglingReferences(nextData);
   return nextData;

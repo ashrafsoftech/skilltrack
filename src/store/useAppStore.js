@@ -29,6 +29,18 @@ import {
   toggleTopicComplete as toggleTopicCompleteAction,
   updateTopic as updateTopicAction,
 } from './actions/topics.js';
+import {
+  createTask as createTaskAction,
+  deleteTask as deleteTaskAction,
+  toggleTaskComplete as toggleTaskCompleteAction,
+  updateTask as updateTaskAction,
+} from './actions/tasks.js';
+import {
+  createResource as createResourceAction,
+  deleteResource as deleteResourceAction,
+  toggleResourceComplete as toggleResourceCompleteAction,
+  updateResource as updateResourceAction,
+} from './actions/resources.js';
 
 export const AppStoreContext = createContext(null);
 
@@ -116,6 +128,48 @@ export function createAppStore(adapter, options = {}) {
     },
     toggleTopicComplete: (topicId) => {
       const nextData = toggleTopicCompleteAction(get().data, topicId, new Date().toISOString());
+      set({ data: nextData });
+    },
+
+    // Phase 2 actions.
+    createTask: (input) => {
+      const now = new Date().toISOString();
+      const nextData = createTaskAction(get().data, input, now);
+      set({ data: nextData });
+      return nextData.tasks[nextData.tasks.length - 1];
+    },
+    updateTask: (taskId, changes) => {
+      const nextData = updateTaskAction(get().data, taskId, changes);
+      set({ data: nextData });
+    },
+    deleteTask: (taskId) => {
+      const nextData = deleteTaskAction(get().data, taskId);
+      set({ data: nextData });
+    },
+    toggleTaskComplete: (taskId) => {
+      const nextData = toggleTaskCompleteAction(get().data, taskId, new Date().toISOString());
+      set({ data: nextData });
+    },
+    createResource: (input) => {
+      const now = new Date().toISOString();
+      const nextData = createResourceAction(get().data, input, now);
+      set({ data: nextData });
+      return nextData.resources[nextData.resources.length - 1];
+    },
+    updateResource: (resourceId, changes) => {
+      const nextData = updateResourceAction(get().data, resourceId, changes);
+      set({ data: nextData });
+    },
+    deleteResource: (resourceId) => {
+      const nextData = deleteResourceAction(get().data, resourceId);
+      set({ data: nextData });
+    },
+    toggleResourceComplete: (resourceId) => {
+      const nextData = toggleResourceCompleteAction(
+        get().data,
+        resourceId,
+        new Date().toISOString()
+      );
       set({ data: nextData });
     },
   }));

@@ -1,9 +1,10 @@
-<!-- REVIEWED_BY: agy | model=gemini-4-hydrogen-low | conversation=de64ff8a-18e6-47d8-a133-a56ae86cead8 | status=SUCCESS | 2026-12-27T20:19:15.973Z | round=2/3 | verdict=APPROVED -->
+<!-- REVIEWED_BY: agy | model=gemini-4-hydrogen-low | conversation=cb18cb49-264a-4c76-823c-eef5afb316da | status=SUCCESS | 2026-12-28T17:32:19.554Z | round=3/3 | verdict=APPROVED -->
 
 VERDICT: APPROVED
 
-Both [desktop.png](file:///C:/Users/ADMIN/AppData/Local/Temp/agy-HAYD0L/desktop.png) (1440px) and [mobile.png](file:///C:/Users/ADMIN/AppData/Local/Temp/agy-HAYD0L/mobile.png) (390px) match the **Learning Details** (`/learning/:planId`) specification in [DESIGN.md](file:///C:/Users/ADMIN/AppData/Local/Temp/agy-HAYD0L/DESIGN.md):
+Both `desktop.png` (1440px) and `mobile.png` (390px) match `DESIGN.md` with no visual defects, overflow, or layout issues:
 
-- **App Shell & Navigation:** Desktop renders the `240px` left sidebar with active `My Learning` state, bottom-pinned `Profile & Settings`, and `64px` top bar with breadcrumb; mobile hides the sidebar and renders the `56px` top bar with hamburger menu and theme toggle.
-- **Top Action Bar & Summary Card:** `< Back to My Learning` and action buttons (`Edit Plan`, `Mark Completed`, `Delete Plan`) align cleanly on desktop and wrap into two rows on mobile. The summary card displays the `Frontend` and `Active` pills, title, description, date/skill metadata, and full-width progress bar.
-- **Skills & Topics:** `Skills & Topics` header with `+ Add Skill` CTA, collapsible skill cards with checkboxes, `0/4 topics` progress pills, `+ Add Topic` / `Edit` / `Delete` controls, and the indented topics sub-list with left border all render with proper spacing, contrast, and touch-friendly wrapping on mobile (with `Edit` and `Delete` icons always visible on touch).
+- **Shell & Navigation:** Desktop displays the 240px sidebar with `My Learning` active and the 64px top bar with breadcrumb and theme toggle; mobile collapses to the 56px top bar with hamburger menu, page title, and theme toggle.
+- **Learning Details Header & Skills:** `+ Add Task` is cleanly integrated into the header action bar (and wraps cleanly on mobile), and the Skills & Topics cards align properly at both viewports.
+- **Resources Section:** Uses a 2-column grid on desktop and a 1-column stack on mobile, with type badges, status pills (`Saved` / `Completed`), linked Plan/Skill/Topic pills, external link indicators where URLs exist, and bottom action rows (`Mark Completed` / `Mark Saved`, `Edit`, `Delete`).
+- **Recommended Resources Section:** Uses a 2-column grid on desktop and a 1-column stack on mobile, displays the `Curated for Frontend` caption, and renders read-only cards with `Open Resource` links.

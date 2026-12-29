@@ -336,3 +336,63 @@ export const skillEditableFieldsSchema = z.object({
 export const topicInputSchema = z.object({
   title: titleInput,
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2 input validation: tasks and resources.
+// Same rules drive store actions and inline form messages.
+// ---------------------------------------------------------------------------
+
+const optionalLinkId = z
+  .union([z.string().trim().min(1), z.literal(''), z.null()])
+  .transform((value) => (value === '' || value === null ? null : value))
+  .default(null);
+
+const taskPriority = z.enum(['low', 'medium', 'high']);
+const resourceType = z.enum(['video', 'article', 'documentation', 'tutorial', 'note']);
+
+const resourceUrlInput = z
+  .union([z.string(), z.null()])
+  .transform((value) => {
+    if (typeof value !== 'string') {
+      return null;
+    }
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+  })
+  .default(null);
+
+// Task create/update input. projectId, status, completedAt, id and createdAt
+// are intentionally not accepted here.
+export const taskInputSchema = z
+  .object({
+    title: titleInput,
+    description: z.string().optional().default(''),
+    dueDate: optionalDateInput,
+    priority: taskPriority.default('medium'),
+    planId: optionalLinkId,
+    skillId: optionalLinkId,
+    topicId: optionalLinkId,
+  })
+  .superRefine(addLinkHierarchyIssues);
+
+// Resource input. planId is fixed to the current Learning Details plan.
+export const resourceInputSchema = z
+  .object({
+    title: titleInput,
+    type: resourceType,
+    url: resourceUrlInput,
+    description: z.string().optional().default(''),
+    planId: z.string().trim().min(1, 'Plan is required.'),
+    skillId: optionalLinkId,
+    topicId: optionalLinkId,
+  })
+  .superRefine((value, context) => {
+    addLinkHierarchyIssues(value, context);
+    if (value.type !== 'note' && value.url === null) {
+      context.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: 'A URL is required for non-note resources.',
+      });
+    }
+  });

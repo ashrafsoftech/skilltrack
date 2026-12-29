@@ -2,7 +2,7 @@
    Simple tracking: a skill with no topics uses its own checkbox.
    Detailed tracking: a skill with topics expands to show independent topic rows. */
 
-import { Check, ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button.jsx';
 import { Checkbox } from '../../components/Checkbox.jsx';
 
@@ -13,6 +13,8 @@ export function SkillCard({
   onToggleExpand,
   onToggleComplete,
   onAddTopic,
+  onAddTask = null,
+  onAddTaskForTopic = null,
   onEditSkill,
   onDeleteSkill,
   onEditTopic,
@@ -80,31 +82,46 @@ export function SkillCard({
           </h3>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0">
-          {skill.targetDate ? (
-            <span className={targetChipClasses}>Target: {skill.targetDate}</span>
-          ) : null}
-          <span className={progressChipClasses}>{progressContent}</span>
-          <Button variant="secondary" size="sm" onClick={onAddTopic}>
-            <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            Add Topic
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onEditSkill}
-            aria-label={`Edit skill: ${skill.title}`}
-          >
-            <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
-          </Button>
-          <Button
-            variant="dangerGhost"
-            size="icon"
-            onClick={onDeleteSkill}
-            aria-label={`Delete skill: ${skill.title}`}
-          >
-            <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-          </Button>
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-1.5 lg:shrink-0">
+          <div className="flex flex-wrap items-center gap-2 lg:contents">
+            {skill.targetDate ? (
+              <span className={targetChipClasses}>Target: {skill.targetDate}</span>
+            ) : null}
+            <span className={progressChipClasses}>{progressContent}</span>
+          </div>
+
+          <div className="flex items-center gap-1 lg:shrink-0">
+            <Button variant="secondary" size="sm" onClick={onAddTopic}>
+              <Plus size={16} strokeWidth={2} aria-hidden="true" />
+              Add Topic
+            </Button>
+            {onAddTask ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onAddTask(skill)}
+                aria-label={`Add task for skill: ${skill.title}`}
+              >
+                <ListPlus size={16} strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            ) : null}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onEditSkill}
+              aria-label={`Edit skill: ${skill.title}`}
+            >
+              <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+            </Button>
+            <Button
+              variant="dangerGhost"
+              size="icon"
+              onClick={onDeleteSkill}
+              aria-label={`Delete skill: ${skill.title}`}
+            >
+              <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -140,6 +157,16 @@ export function SkillCard({
                 {topic.title}
               </span>
               <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+                {onAddTaskForTopic ? (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => onAddTaskForTopic(topic)}
+                    aria-label={`Add task for topic: ${topic.title}`}
+                  >
+                    <ListPlus size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost"
                   size="xs"

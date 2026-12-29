@@ -454,3 +454,155 @@ still being part of the same React component tree. Marking the background
 **Concept:** pure action functions and selectors are easy to test in Node
 without a browser; Playwright then checks that the components, keyboard
 behaviour and persistence work together in a real browser.
+
+## Phase 2 — Tasks and Resources
+
+Phase 2 adds task management on `/tasks`, resource management and recommended
+resources in Learning Details, the Add Task entry point, delete cascades and
+three new activity events. The Phase 0/1 architecture is unchanged: pure
+actions in `src/store/actions/`, pure selectors in `src/lib/selectors.js`, Zod
+validation in `src/storage/schema.js`, and persistence through the existing
+adapter and store subscription.
+
+### 1. Task and resource actions
+
+- `src/store/actions/tasks.js`: `createTask(data, input, now)`,
+  `updateTask(data, taskId, changes)`, `deleteTask(data, taskId)` and
+  `toggleTaskComplete(data, taskId, now)`. Each returns a new data object;
+  `createTask` sets `status: 'pending'`, `completedAt: null`, `projectId: null`
+  and `createdAt: now`; `updateTask` only takes editable fields (title,
+  description, dueDate, priority, planId, skillId, topicId), validates the
+  whole merged task and preserves status, completedAt, createdAt and any
+  existing `projectId`.
+- `src/store/actions/resources.js`: `createResource`, `updateResource`,
+  `deleteResource`, `toggleResourceComplete`. A resource belongs to the current
+  plan, can link to a skill or topic, starts `status: 'saved'`, and has no
+  `completedAt` field because the approved Resource entity has none.
+- Both modules call `assertNoDanglingReferences` after every change, as Phase 1
+  does, and are wired as methods on `createAppStore` in `useAppStore.js`.
+- `deleteTask` and `deleteResource` remove only the item; `updateTask` and
+  `updateResource` ignore attempts to change status/completion/project links
+  from forms.
+
+### 2. Validation and link ownership
+
+`src/storage/schema.js` adds `taskInputSchema` and `resourceInputSchema`:
+- Task: title required (trimmed); optional description; optional `YYYY-MM-DD`
+  dueDate (blank → null); priority enum defaulting to medium; optional
+  plan/skill/topic links with the existing hierarchy rules (`topicId` requires
+  `skillId`, `skillId` requires `planId`). `projectId`, status, completedAt and
+  createdAt are not accepted from task input.
+- Resource: title required; type enum (`video`, `article`, `documentation`,
+  `tutorial`, `note`); URL trimmed and required for non-notes (blank → null for
+  notes); required planId (fixed to the current plan in the UI); optional
+  skill/topic links.
+
+`src/lib/linkValidation.js` adds `getLinkOwnershipErrors(data, links)` and
+`assertLinkOwnership`. The schema checks the shape and hierarchy; this helper
+checks that the referenced plan/skill/topic exist and that the skill belongs to
+the plan and the topic belongs to the skill. Forms use the same schemas and
+helper for inline errors, so the UI and actions cannot disagree.
+
+### 3. Selectors and dates
+
+- `isTaskOverdue(task, todayString)`: pending, has a dueDate, and `dueDate <
+  todayString`. `getOverdueTasks` filters with it.
+- `isTaskUpcoming(task, todayString)`: pending, has a dueDate, and `todayString
+  <= dueDate <= addDays(todayString, 7)` (today through today + 7 days
+  inclusive). Completed tasks are neither overdue nor upcoming.
+- `addDays(dateString, days)` in `src/lib/dates.js` uses the local calendar `Date`
+  constructor, handling month/year boundaries; dates remain `YYYY-MM-DD` strings.
+- `filterTasks(tasks, { status, priority, planId })` supports status, priority and
+  plan filters only (no project or weekly filter).
+- `sortTasks(tasks, sortKey)` supports due date (soonest first, no due date last),
+  priority (high → low) and created date (newest first).
+- Deliberately no weekly learning task selector or weekly goal logic (Phase 4).
+
+### 4. Activity logging (exact)
+
+`src/store/actions/activity.js` adds `task-created`, `task-completed` and
+`resource-completed` to `ACTIVITY_TYPES`. They fire only when:
+- `createTask` succeeds (one entry, from `/tasks` or the Learning Details Add
+  Task entry point), label `Created task: <title>`;
+- `toggleTaskComplete` changes pending → completed, label
+  `Completed task: <title>`;
+- `toggleResourceComplete` changes saved → completed, label
+  `Completed resource: <title>`.
+
+Not logged: edits, deletions, un-completing, resource creation, cascades,
+projects, weekly events. Phase 1 events are unchanged. Plain-text labels stay
+meaningful after deletion, and entries about deleted items are kept unchanged.
+
+### 5. Delete cascades (approved Phase 1 extension)
+
+`TECHNICAL_PLAN.md` section 5 requires deleting a plan/skill/topic to keep tasks
+(clearing links) and remove attached resources. Phase 1 could not do this because
+tasks/resources did not exist then; the owner approved this narrowly scoped
+extension:
+- `deletePlan`: removes its resources (plan, skill or topic links) and clears
+  `planId`, `skillId`, `topicId` on affected tasks; task fields are otherwise
+  preserved.
+- `deleteSkill`: removes resources linked to the skill or its topics; clears
+  `skillId`/`topicId` on affected tasks, keeping `planId`.
+- `deleteTopic`: removes resources linked to the topic; clears only `topicId`.
+- Activity is never changed. `deleteMessages.js` keeps the exact Phase 1 text
+  when no tasks/resources are affected and adds sentences for resources removed
+  and tasks kept with links cleared when they are.
+
+### 6. Recommended resources
+
+`src/data/recommendedResources.js` is a frozen static list with `id`, `title`,
+`description`, `type`, `url` and `category` (Frontend, Backend, Design).
+`getRecommendedResourcesForPlan(plan)` matches `plan.category` and
+`resource.category` after trimming and lowercasing; no match returns `[]`, shown
+as an honest empty state. Recommended resources are read-only reference cards in
+Learning Details with no Add to My Resources action and are not saved to user data.
+
+### 7. My Tasks page and dialogs
+
+- `TasksPage.jsx` reads tasks/plans/skills/topics from the store, keeps filter,
+  sort and dialog state locally, and computes real summary counts (total,
+  pending, overdue, upcoming).
+- `TaskCard.jsx` shows a checkbox, title/description, status, priority, due-date
+  status (Overdue/Upcoming/neutral with words and icons, not colour alone), link
+  label, and view/edit/delete actions. `taskHelpers.js` derives labels.
+- `TaskFormModal.jsx` is shared by `/tasks` and the Learning Details **Add Task**
+  entry point: title, description, priority (default medium), optional due date,
+  and optional plan → skill → topic selects; changing a parent clears children.
+  It uses the same `Modal` and form components as Phase 1.
+- `TaskDetailsModal.jsx` is a read-only details dialog with `Mark Complete` /
+  `Mark Pending`, `Edit` and `Delete` actions. It keeps `Modal` mounted when no
+  task is selected so closing still restores focus to the trigger.
+
+### 8. Learning Details additions
+
+- `PlanResourcesSection.jsx` lists the current plan's resources (sorted by
+  createdAt) using `ResourceCard.jsx`; `ResourceFormModal.jsx` handles create/edit
+  with the plan fixed to the current plan; delete uses `ConfirmDialog`; the
+  saved/completed toggle calls `toggleResourceComplete`.
+- `RecommendedResourcesSection.jsx` renders `RecommendedResources.jsx` read-only
+  cards or the honest empty state.
+- The Add Task button in the page header opens the shared `TaskFormModal` with
+  `planId` pre-filled; skill and topic rows also have compact task buttons that
+  pre-fill `skillId` / `topicId`. Only task creation is available there — no task
+  list, filters or edit/delete management is duplicated.
+- `SkillCard.jsx` adds the optional Add Task icon buttons and lays out the mobile
+  action row so buttons do not wrap to an orphan line.
+
+### 9. Tests and captures added in Phase 2
+
+- **Vitest:** `tasks.test.js`, `resources.test.js`, `cascades.test.js`,
+  `recommendedResources.test.js` and `phase2Store.test.js` cover validation,
+  actions, selectors/boundaries, logging, cascades, messages, recommended matching
+  and store persistence/newer-version protection. Total: 185 tests across 20
+  files (Phase 0/1's 155 unchanged).
+- **Playwright:** `tasks.spec.js`, `resources.spec.js`,
+  `phase2-cascades.spec.js` and `phase2-helpers.mjs` cover task CRUD/dialogs/
+  filters/overdue-upcoming, resource CRUD/validation/linking/completion,
+  recommended cards/empty state, the Add Task entry point, cascade wording and
+  layout/console checks at 1440/390 in Light and Dark. Total: 83 tests including
+  Phase 0/1's 70.
+- **Captures:** `npm run capture:phase2` writes `captures/phase-2/` (48 images);
+  `npm run capture:review:phase2 -- A|B` writes the two-image review sets.
+- **Gemini review:** two submissions per round — A `/tasks`, B Learning Details
+  resources — same round number, max 3 rounds; both approved in round 3.
