@@ -1,7 +1,11 @@
 /* Unit tests for the local date helpers, especially the Monday-Sunday week. */
 
 import { describe, expect, it } from 'vitest';
-import { getTodayString, getWeekRange } from './dates.js';
+import {
+  getLocalDateStringFromTimestamp,
+  getTodayString,
+  getWeekRange,
+} from './dates.js';
 
 describe('getWeekRange', () => {
   it('returns the same Monday-Sunday week for a Monday', () => {
@@ -39,5 +43,20 @@ describe('getTodayString', () => {
   it('formats a local date as YYYY-MM-DD', () => {
     expect(getTodayString(new Date(2026, 11, 24, 23, 59))).toBe('2026-12-24');
     expect(getTodayString(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
+  });
+});
+
+describe('getLocalDateStringFromTimestamp', () => {
+  it('converts an ISO timestamp to its local calendar date', () => {
+    expect(getLocalDateStringFromTimestamp(new Date(2026, 11, 24, 23, 59).toISOString())).toBe(
+      '2026-12-24'
+    );
+    expect(getLocalDateStringFromTimestamp(new Date(2027, 0, 1, 0, 1).toISOString())).toBe(
+      '2027-01-01'
+    );
+  });
+
+  it('returns null for an invalid timestamp', () => {
+    expect(getLocalDateStringFromTimestamp('not a date')).toBeNull();
   });
 });

@@ -35,6 +35,17 @@ export function getTodayString(now = new Date()) {
   return formatLocalDate(now);
 }
 
+// Converts a full ISO timestamp (for example Task.completedAt) to the local
+// calendar date "YYYY-MM-DD" so weekly rules use the user's local date rather
+// than the UTC date slice. Returns null for an invalid timestamp.
+export function getLocalDateStringFromTimestamp(timestamp) {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return formatLocalDate(date);
+}
+
 // Add (or subtract) whole days to a "YYYY-MM-DD" date using the local calendar.
 // The Date constructor handles month and year boundaries.
 export function addDays(dateString, days) {

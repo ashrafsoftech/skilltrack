@@ -11,7 +11,7 @@ export function AchievementsPage() {
       title="Achievements"
       subtitle="Milestones on your learning journey."
       cardTitle="Achievements are planned for a later release"
-      description="Learning streaks, weekly goals, badges and milestones are part of the product vision but are not included in the MVP. This page will stay an honest placeholder until then."
+      description="Learning streaks, badges and milestones are part of the product vision but are not included in the MVP. This page will stay an honest placeholder until then."
     />
   );
 }

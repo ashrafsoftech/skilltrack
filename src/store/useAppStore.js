@@ -46,6 +46,7 @@ import {
   deleteProject as deleteProjectAction,
   updateProject as updateProjectAction,
 } from './actions/projects.js';
+import { updateWeeklyGoal as updateWeeklyGoalAction } from './actions/settings.js';
 
 export const AppStoreContext = createContext(null);
 
@@ -196,6 +197,12 @@ export function createAppStore(adapter, options = {}) {
     },
     deleteProject: (projectId) => {
       const nextData = deleteProjectAction(get().data, projectId);
+      set({ data: nextData });
+    },
+
+    // Phase 4 action: weekly learning goal target.
+    setWeeklyGoal: (target) => {
+      const nextData = updateWeeklyGoalAction(get().data, target);
       set({ data: nextData });
     },
   }));

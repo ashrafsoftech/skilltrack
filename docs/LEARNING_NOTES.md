@@ -757,3 +757,145 @@ Existing plan/skill/topic cascades already preserve `task.projectId`.
   `/projects/:projectId`), same round number, max 3 rounds; both approved in
   round 2. Full details and deviations (including the declined Phase 0 shell
   mobile top-bar brand change) are in `PLAN.md` P3.8/P3.9.
+
+## Phase 4 — Dashboard and Progress
+
+Phase 4 turns the Dashboard (`/`) and Progress (`/progress`) placeholders into
+real pages built only from stored data, adds the editable weekly learning goal
+in Settings, installs Recharts for the Progress chart, and updates the
+Achievements placeholder copy only. It keeps the Phase 0–3 architecture: pure
+actions, selectors, Zod input validation, shared components, theme tokens and
+the existing store/adapter persistence.
+
+Phase 4 is OWNER APPROVED / COMPLETE (approved 2026-12-30). Phase 5 remains
+blocked until explicitly approved and authorized by the owner.
+
+### 1. Weekly goal action, validation and store (`settings.js`, `schema.js`)
+
+- `weeklyGoalInputSchema` in `src/storage/schema.js` accepts the Settings form
+  value (string or number), trims/parses it and validates a whole number from
+  0 to 99. `settingsSchema.weeklyGoal.target` and `schemaVersion` are unchanged;
+  existing saved data stays compatible.
+- `src/store/actions/settings.js` has pure `updateWeeklyGoal(data, target)`: it
+  validates the target, returns a new data object with only
+  `settings.weeklyGoal.target` changed and every other setting/collection
+  preserved, logs no activity entry and never mutates the input.
+- `useAppStore.js` wires `setWeeklyGoal(target)`, calling the action and letting
+  the existing subscription + `adapter.save()` + `pagehide` persistence save it.
+- Target `0` is valid: the UI shows "No weekly target set" plus the real
+  completed learning-task count, with no percentage, progress bar or goal-met
+  claim (no division by zero).
+
+### 2. Local completion dates and weekly selectors (`dates.js`, `selectors.js`)
+
+- `getLocalDateStringFromTimestamp(timestamp)` converts a full ISO timestamp
+  (such as `Task.completedAt`) to the local calendar `YYYY-MM-DD` date using the
+  existing local formatter; it never slices UTC strings. This matters because
+  a task completed near local midnight must count on the local day.
+- `getWeekRange(todayString)` (Phase 0) still returns the Monday–Sunday local
+  week. Weekly selectors use it:
+  - `getWeeklyLearningTasks(tasks, todayString)` keeps tasks that are
+    `completed`, have a non-null `completedAt`, have a local completion date
+    from the week's Monday through `todayString` **inclusive**, and are not
+    project-only (`projectId` set and `planId` null). Tasks linked to a
+    plan/skill/topic or with no project link count; skill/topic completions do
+    not count. A future-dated completed task inside the same calendar week
+    (after `todayString`) is excluded.
+  - `getWeeklyGoalProgress(tasks, settings, todayString)` returns `{ count,
+    target }` using the eligible weekly learning tasks and
+    `settings.weeklyGoal.target`.
+  - `getWeeklyActivity(tasks, todayString)` returns seven Monday–Sunday entries
+    `{ date, dayLabel, count }`. Future days after today are always zero; since
+    future-dated completed tasks are excluded from the eligible set, the chart
+    total always equals `getWeeklyLearningTasks(...).length` and the weekly goal
+    count. It is not a rolling seven-day window.
+
+### 3. Dashboard (`/`)
+
+- `DashboardPage.jsx` reads plans, skills, topics, tasks, projects, activity and
+  settings from the store and renders sections in the approved order:
+  - Page header with `h1` "Dashboard", welcome message ("Welcome back, <name>"
+    when `settings.profile.name` is non-empty, otherwise "Welcome to SkillTrack")
+    and quick actions New Plan / New Task / New Project. No profile editing UI.
+  - Four `OverviewCards`: Active learning plans, Pending tasks, Overdue tasks
+    (with explicit "Needs attention" text/icon when > 0, never colour alone) and
+    Active projects (`status !== 'completed'`).
+  - `ActivePlansSection`: up to 4 active plans sorted `updatedAt`/`createdAt`
+    descending, with category, calculated `getPlanProgress` (null -> "No skills
+    yet") and link to `/learning/:planId`.
+  - `UpcomingTasksSection`: up to 5 pending tasks from existing
+    `getUpcomingTasks` (today..today+7 inclusive), sorted due-date ascending;
+    overdue tasks are not duplicated here. Rows open the full shared
+    `TaskDetailsModal` (Mark Complete/Pending, Edit via `TaskFormModal`, Delete
+    via `ConfirmDialog`), making Dashboard a full hub unlike Project page's
+    read-only list.
+  - `ProjectOverviewSection`: up to 4 non-completed projects sorted
+    `updatedAt`/`createdAt` descending with status, `getProjectProgress` (null
+    -> "No tasks yet") and link to `/projects/:projectId`.
+  - `WeeklyGoalSummary` (shared with Progress) inside the Dashboard goal card,
+    with count/target, capped ProgressBar, "Goal met" badge when
+    count >= target > 0, target-0 state and link to Settings.
+  - `RecentActivitySection`: latest 5 `data.activity` entries newest first by
+    timestamp with plain labels and readable local timestamps; no new activity
+    types.
+- Quick actions open the existing `PlanFormModal`, `TaskFormModal` and
+  `ProjectFormModal`; submissions call the existing store create methods and
+  show toast feedback. Dashboard uses no Recharts charts.
+
+### 4. Progress (`/progress`) and Recharts
+
+- `ProgressPage.jsx` shows real summary cards: completed plans (`status ===
+  'completed'`), active plans (`status === 'active'`), completed skills
+  (`skill.completed`), and completed tasks (`status === 'completed'`, lifetime/
+  all tasks including project-only tasks — deliberately different from the
+  weekly learning-tasks-only goal/chart). A goal indicator card reuses
+  `WeeklyGoalSummary`.
+- `WeeklyActivityChart.jsx` is the only Recharts usage (`recharts` 3.11.3):
+  a Monday–Sunday bar chart from `getWeeklyActivity`, using local completion
+  dates Monday through today inclusive, future days zero, and total equal to
+  weekly goal count. The chart is wrapped in a semantic `figure` with heading,
+  summary text and an accessible screen-reader data table, so values are never
+  hover-only. Tooltips are supplementary; colours come from existing
+  `tokens.css` variables (no raw colours), layout uses `ResponsiveContainer`
+  with 240px/280px heights and no overflow; animation is disabled to respect
+  reduced motion. If there are no completed weekly learning tasks, an honest
+  empty-state box replaces the chart.
+- `PlanProgressList` and `ProjectProgressList` list all plans/projects using
+  existing `ProgressBar` with `getPlanProgress`/`getProjectProgress` (null ->
+  "No skills yet"/"No tasks yet"). They are not Recharts and have honest empty
+  states. No achievements, streaks, goal history or advanced analytics exist.
+
+### 5. Settings weekly goal and Achievements copy
+
+- `WeeklyGoalSection.jsx` sits between Theme and the Profile placeholder on
+  `/settings`. It shows a labelled numeric input for
+  `settings.weeklyGoal.target`, helper text explaining Monday–Sunday, up to
+  today, future-dated/project-only exclusion and 0 meaning no target, inline
+  validation for 0–99, and an explicit "Save goal" button with success toast.
+  Saving updates Dashboard and Progress immediately via the store and persists
+  after reload; goal changes log no activity.
+- `AchievementsPage.jsx` keeps its placeholder title/icon/behavior but removes
+  the "weekly goals" wording from its description (P4-D13); no achievements
+  functionality was added.
+
+### 6. Tests and captures added in Phase 4
+
+- **Vitest:** `weeklySelectors.test.js`, `settings.test.js`,
+  `phase4Store.test.js`, `dashboardHelpers.test.js` and two new date-helper
+  tests cover the weekly rule (including future-dated exclusion and target 0),
+  goal action/validation/store persistence/newer-version protection, local
+  timestamp conversion and Dashboard derivation helpers. Total: 240 tests
+  across 29 files (Phase 0–3's 218 unchanged and passing).
+- **Playwright:** `dashboard.spec.js`, `progress.spec.js`,
+  `settings-weekly-goal.spec.js`, `phase4-layout.spec.js`,
+  `phase4-helpers.mjs` cover empty/populated Dashboard, full TaskDetailsModal
+  interactions, quick actions, welcome profile name, Progress metrics/chart/
+  accessible table/future-dated exclusion, Settings goal validation/save/
+  persistence/target 0, Achievements copy, and overflow/console checks at
+  1440/390 in Light and Dark. Total: 108 tests including Phase 0–3's 95.
+- **Captures:** `npm run capture:phase4` writes 48 images to `captures/phase-4/`;
+  `npm run capture:review:phase4 -- A|B` writes the two-image review sets for
+  `/` Dashboard and `/progress` Progress.
+- **Gemini review:** two submissions in round 1 (A `/`, B `/progress`), same
+  round number, max 3 rounds; both approved in round 1. Full details, actual
+  setup steps and deviations are in `PLAN.md` P4.8/P4.9.

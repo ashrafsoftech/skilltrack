@@ -8,7 +8,10 @@ SkillTrack — *Learn with direction. Grow with purpose.*
 **Phase 0 — Foundation is complete (owner-approved). Phase 1 — Learning Core
 is complete and owner-approved (2026-12-28). Phase 2 — Tasks and Resources is
 complete and owner-approved. Phase 3 — Projects (Basic) is OWNER APPROVED /
-COMPLETE (approved 2026-12-30).**
+COMPLETE (approved 2026-12-30). Phase 4 — Dashboard and Progress is OWNER
+APPROVED / COMPLETE (approved 2026-12-30). Phase 5 has not started and requires
+explicit owner approval of Phase 5 instructions and implementation
+authorization.**
 
 Phase 1 adds learning plan CRUD on My Learning, the Explore Roadmaps list and
 Roadmap Preview with add-to-My-Learning, Learning Details with ordered skills
@@ -43,9 +46,36 @@ activity logs `project-created` and `project-completed` only on a non-completed
 only matching task `projectId` links while keeping tasks, learning links and
 activity. Project screenshots and milestones are intentionally not built.
 
-Dashboard, Progress and Achievements remain honest placeholders; dashboard
-statistics, charts, the weekly goal, milestones, reminders and achievements
-belong to later phases and are not built yet.
+Phase 4 adds the real **Dashboard** (`/`) built only from stored data: welcome
+message, four overview cards (active learning plans, pending tasks, overdue
+tasks, active projects), active learning plans, upcoming tasks, project
+overview, weekly learning goal, recent activity, quick actions and the full
+shared TaskDetailsModal interactions. It adds the real **Progress** page
+(`/progress`) with completed/active plan, completed skill and lifetime completed
+task cards, a goal indicator, plan/project progress lists and the Recharts
+weekly learning-activity chart (Monday–Sunday, local completion date from
+Monday through today inclusive; future-dated completions excluded; future days
+zero; accessible summary/table alternative). Settings gains the editable Weekly
+learning goal (whole numbers 0–99; explicit Save; target 0 = no target). The
+Achievements placeholder copy removes the "weekly goals" reference only;
+Achievements itself remains an honest placeholder. Dashboard, charts and
+Progress are built from real data only; notifications, streaks, goal history,
+advanced analytics and profile editing are not built.
+
+## Known limitations and maintenance follow-up
+
+- **Moderate development-only `minimatch` advisory (GHSA-p9q2-3w37-w9wr):**
+  `minimatch@11.0.22` is a transitive development-only dependency through
+  `eslint@10.17.0` / `@eslint/config-array@0.23.7` (both require
+  `^11.0.5`). The moderate advisory is a compile-time CPU DoS issue
+  (`mergeRows` / repeated `#mergeKeys` recomputation; vulnerable range
+  `>=11.0.0 <11.0.25`). `npm audit --omit=dev` reports 0 production
+  vulnerabilities. A compatible `minimatch@11.0.25` exists; no dependency or
+  lockfile change was made in Phase 4. Handle as a separate maintenance update
+  with explicit owner authorization.
+- **Build chunk-size warning:** Vite reports a non-fatal >500 kB chunk warning
+  because Recharts is statically included with the Progress route under the
+  existing route setup; no code-splitting change was made in Phase 4.
 
 ## Tech stack and installed versions
 
@@ -64,6 +94,7 @@ JavaScript (ES6+) only — no TypeScript.
 | zod | 4.6.7 | Schema validation for saved data |
 | tailwindcss / @tailwindcss/vite | 4.3.5 | Styling with CSS-variable tokens |
 | lucide-react | 1.96.0 | Icons |
+| recharts | 3.11.3 | Progress page charts (Phase 4 only) |
 | vitest | 5.1.2 | Unit tests (Node environment) |
 | @playwright/test | 1.66.1 | Browser tests and capture script |
 | eslint | 10.17.0 | Linting (official Vite template tooling) |
@@ -71,8 +102,7 @@ JavaScript (ES6+) only — no TypeScript.
 Other official Vite template dev tools: `@eslint/js` 10.0.1,
 `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-react-refresh` 0.5.8,
 `globals` 17.15.1, `@types/react` 19.3.4 and `@types/react-dom` 19.3.0 (editor
-hints only). Recharts is approved for the Progress page in Phase 4 and is not
-installed yet because there are no charts yet.
+hints only). Recharts 3.11.3 is installed for the Progress page only (Phase 4).
 
 ## Commands
 
@@ -94,6 +124,9 @@ npm run capture:review:phase2 -- B  # build the Learning Details resources revie
 npm run capture:phase3 # capture all routes with real Phase 3 data into captures/phase-3/
 npm run capture:review:phase3 -- A  # build the /projects review set (Submission A)
 npm run capture:review:phase3 -- B  # build the /projects/:projectId review set (Submission B)
+npm run capture:phase4 # capture all routes with real Phase 4 data into captures/phase-4/
+npm run capture:review:phase4 -- A  # build the / Dashboard review set (Submission A)
+npm run capture:review:phase4 -- B  # build the /progress Progress review set (Submission B)
 ```
 
 For a Playwright browser install on a new machine: `npx playwright install chromium`.
@@ -106,6 +139,7 @@ captures/phase-0/          Phase 0 full captures (history)
 captures/phase-1/          Phase 1 full captures (all routes, real data, 1440/390, Light/Dark)
 captures/phase-2/          Phase 2 full captures (all routes, real data, 1440/390, Light/Dark)
 captures/phase-3/          Phase 3 full captures (all routes, real data, 1440/390, Light/Dark)
+captures/phase-4/          Phase 4 full captures (all routes, real data, 1440/390, Light/Dark)
 screenshots/               two-image Gemini review set (desktop.png, mobile.png)
 e2e/                       Playwright tests, shared helpers, route list and capture scripts
 public/                    static files (favicon)
@@ -114,22 +148,23 @@ src/
   main.jsx                 creates the store with the real localStorage adapter
   app/                     App, routes, route metadata, navigation, shell layout
   components/              shared buttons, Modal, ConfirmDialog, form controls,
-                           ProgressBar, StatusBadge, EmptyState, Toast, ThemeToggle
+                           ProgressBar, StatusBadge, EmptyState, Toast, WeeklyGoalSummary,
+                           ThemeToggle
   data/                    frozen curated roadmaps and recommended resources
-  features/                real learning, roadmap, task, resource and project pages/components;
-                           dashboard, progress and achievements are placeholders
+  features/                real learning, roadmap, task, resource, project, dashboard,
+                           progress and settings components; achievements is a placeholder
   storage/                 schema (+ input validation), defaults, migrations, integrity, adapter
   store/                   createAppStore/useAppStore and actions/ (plans, skills, topics,
-                           tasks, resources, projects, activity)
+                           tasks, resources, projects, settings, activity)
   lib/                     theme, dates, ids, selectors, skillCompletion, validation,
                            linkValidation (+ tests)
   styles/                  tokens.css (Light/Dark tokens) and index.css (Tailwind + base)
   test/                    fake storage helpers for unit tests
 ```
 
-`PLAN.md` records the Phase 0, Phase 1, Phase 2 and Phase 3 plans, decisions,
-review rounds and deviations. `DESIGN.md` and `REVIEW.md` are owned by the global
-Gemini design/review scripts and must not be edited by hand.
+`PLAN.md` records the Phase 0–4 plans, decisions, review rounds and deviations.
+`DESIGN.md` and `REVIEW.md` are owned by the global Gemini design/review scripts
+and must not be edited by hand.
 
 ## Foundation notes
 
@@ -155,10 +190,10 @@ Gemini design/review scripts and must not be edited by hand.
   never saved.
 - **Routes:** `/`, `/learning`, `/learning/:planId`, `/roadmaps`,
   `/roadmaps/:roadmapId`, `/tasks`, `/projects`, `/projects/:projectId`,
-  `/progress`, `/achievements`, `/settings` and a not-found page. My Learning,
-  Explore Roadmaps, Roadmap Preview, Learning Details, My Tasks, My Projects and
-  the Project page are real pages; the remaining product routes are honest
-  placeholders.
+  `/progress`, `/achievements`, `/settings` and a not-found page. Dashboard, My
+  Learning, Explore Roadmaps, Roadmap Preview, Learning Details, My Tasks, My
+  Projects, the Project page, Progress and Settings are real pages; Achievements
+  is an honest placeholder.
 - **Mobile drawer:** at widths below 1024px the sidebar becomes a slide-in modal
   dialog with an accessible name, focus trap, inert background, Escape/backdrop/
   link closing and focus restoration to the menu button.
@@ -222,12 +257,43 @@ Gemini design/review scripts and must not be edited by hand.
   `screenshots/mobile.png` after clearing old `.png` files; A reviews
   `/projects`, B reviews `/projects/:projectId` (two submissions per round, max 3
   rounds, per-submission verdicts recorded in `PLAN.md`).
+- **Phase 4 weekly goal and selectors:** `src/store/actions/settings.js` adds
+  pure `updateWeeklyGoal` wired as store `setWeeklyGoal`; `weeklyGoalInputSchema`
+  validates whole numbers 0–99 while `settings.weeklyGoal.target` entity shape
+  and schemaVersion stay unchanged. `getWeeklyLearningTasks` counts completed
+  tasks whose local `completedAt` date is from the week's Monday through today
+  inclusive and that are not project-only (projectId set, no planId); skills and
+  topics never count. Future-dated completions are excluded so
+  `getWeeklyActivity` future days remain zero and the chart total always equals
+  the weekly goal count. `getWeeklyGoalProgress` returns count/target; target 0
+  means no weekly target set.
+- **Phase 4 Dashboard/Progress:** Dashboard (`/`) uses real data for welcome
+  (profile name or fallback), four overview cards, up to 4 active plans, up to 5
+  upcoming tasks (existing upcoming boundary; overdue only in the overview card),
+  up to 4 non-completed projects, latest 5 activity entries, weekly goal and
+  quick actions (shared create modals); task click opens the full shared
+  TaskDetailsModal with complete/edit/delete handlers. Progress (`/progress`)
+  shows completed/active plan, completed skill and lifetime/all completed-task
+  counts (deliberately different from weekly learning tasks), weekly goal
+  indicator, the Recharts Monday–Sunday weekly learning-activity bar chart with
+  accessible summary/table, and ProgressBar lists for all plans/projects.
+- **Phase 4 settings and Achievements copy:** Settings adds the Weekly learning
+  goal section between Theme and Profile placeholder with helper rule text,
+  inline validation (0–99), explicit Save goal button and toast. Achievements
+  placeholder copy removes the "weekly goals" reference only; no achievement
+  functionality was added.
+- **Phase 4 review capture:** `npm run capture:review:phase4 -- A|B` creates real
+  plans, skills, tasks and projects through the UI and writes only
+  `screenshots/desktop.png` and `screenshots/mobile.png` after clearing old
+  `.png` files; A reviews `/`, B reviews `/progress` (two submissions per round,
+  max 3 rounds, per-submission verdicts recorded in `PLAN.md`).
 - **Gemini reviews:** the Phase 0 review covered `/settings`; Phase 1 covered
   `/learning/:planId`; Phase 2 used two submissions per round (`/tasks` and
   Learning Details resource management), approved round 3; Phase 3 used two
   submissions per round (`/projects` and `/projects/:projectId`), both approved
-  in round 2. Reviews are limited to the two Light-resolved default-theme images
-  per submission; every route, both themes, both viewports, dialogs and
-  interactions are covered by the `captures/` folders and Playwright tests, not
-  by Gemini.
+  in round 2; Phase 4 used two submissions per round (`/` Dashboard and
+  `/progress` Progress), both approved in round 1. Reviews are limited to the
+  two Light-resolved default-theme images per submission; every route, both
+  themes, both viewports, dialogs and interactions are covered by the
+  `captures/` folders and Playwright tests, not by Gemini.
 

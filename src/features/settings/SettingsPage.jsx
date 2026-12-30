@@ -5,6 +5,7 @@ import { UserRound } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { PlaceholderCard } from '../../components/PlaceholderCard.jsx';
 import { ThemeSelector } from './ThemeSelector.jsx';
+import { WeeklyGoalSection } from './WeeklyGoalSection.jsx';
 
 export function SettingsPage() {
   return (
@@ -27,6 +28,8 @@ export function SettingsPage() {
           </p>
           <ThemeSelector />
         </section>
+
+        <WeeklyGoalSection />
 
         <PlaceholderCard
           fullWidth

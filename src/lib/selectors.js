@@ -1,6 +1,8 @@
 /* Calculated selectors for SkillTrack (TECHNICAL_PLAN.md section 6).
    Progress is always calculated from saved data and never stored. */
 
+import { addDays, getLocalDateStringFromTimestamp, getWeekRange } from './dates.js';
+
 // A skill with no topics uses its own checkbox (0 or 1).
 // A skill with topics uses completed topics divided by total topics.
 export function getSkillProgress(skill, topics) {
@@ -38,6 +40,69 @@ export function getProjectProgress(project, tasks) {
   }
   const completedCount = projectTasks.filter((task) => task.status === 'completed').length;
   return Math.round((completedCount / projectTasks.length) * 100);
+}
+
+// ---------------------------------------------------------------------------
+// Weekly learning goal selectors (Phase 4, P4-D1 / Revision 3).
+// A task counts only when it is completed, its local completion date is from
+// the current week's Monday through todayString inclusive (future-dated tasks
+// inside the same calendar week are excluded), and it is not project-only.
+// Skills/topics never count. Weekly activity uses the same eligible set, so
+// future days are zero and the chart total always equals the goal count.
+// ---------------------------------------------------------------------------
+
+function isProjectOnlyTask(task) {
+  return (
+    task.projectId !== null &&
+    task.projectId !== undefined &&
+    (task.planId === null || task.planId === undefined)
+  );
+}
+
+export function getWeeklyLearningTasks(tasks, todayString) {
+  const { start } = getWeekRange(todayString);
+
+  return tasks.filter((task) => {
+    if (task.status !== 'completed' || !task.completedAt) {
+      return false;
+    }
+    const localDate = getLocalDateStringFromTimestamp(task.completedAt);
+    if (!localDate) {
+      return false;
+    }
+    if (localDate < start || localDate > todayString) {
+      return false;
+    }
+    return !isProjectOnlyTask(task);
+  });
+}
+
+export function getWeeklyGoalProgress(tasks, settings, todayString) {
+  const count = getWeeklyLearningTasks(tasks, todayString).length;
+  return {
+    count,
+    target: settings.weeklyGoal.target,
+  };
+}
+
+export function getWeeklyActivity(tasks, todayString) {
+  const { start } = getWeekRange(todayString);
+  const countsByDate = new Map();
+
+  for (const task of getWeeklyLearningTasks(tasks, todayString)) {
+    const localDate = getLocalDateStringFromTimestamp(task.completedAt);
+    countsByDate.set(localDate, (countsByDate.get(localDate) ?? 0) + 1);
+  }
+
+  const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return dayLabels.map((dayLabel, index) => {
+    const date = addDays(start, index);
+    return {
+      date,
+      dayLabel,
+      count: date > todayString ? 0 : (countsByDate.get(date) ?? 0),
+    };
+  });
 }
 
 // Task date helpers: dates are "YYYY-MM-DD" calendar strings, so direct string

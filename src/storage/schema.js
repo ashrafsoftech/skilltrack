@@ -469,3 +469,26 @@ export const projectInputSchema = z
     liveUrl: optionalUrlInput,
   })
   .superRefine(addProjectDateIssue);
+
+// ---------------------------------------------------------------------------
+// Phase 4 input validation: weekly learning goal.
+// The existing settingsSchema entity shape stays unchanged; this schema is
+// only for the Settings form and the pure updateWeeklyGoal action.
+// ---------------------------------------------------------------------------
+
+const weeklyGoalTargetInput = z
+  .union([z.string(), z.number()])
+  .transform((value) => {
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return trimmed === '' ? Number.NaN : Number(trimmed);
+    }
+    return value;
+  })
+  .refine((value) => Number.isInteger(value) && value >= 0 && value <= 99, {
+    message: 'Enter a whole number from 0 to 99.',
+  });
+
+export const weeklyGoalInputSchema = z.object({
+  target: weeklyGoalTargetInput,
+});

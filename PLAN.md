@@ -1,3 +1,681 @@
+# SkillTrack — Phase 4 Plan (Dashboard and Progress)
+
+> **Phase 4 status: OWNER APPROVED / COMPLETE (approved 2026-12-30).** This
+> section is the Phase 4 record; the Phase 3, Phase 2, Phase 1 and Phase 0
+> records below are preserved as written. Phase 4 instruction file:
+> `docs/planning/PHASE_4_INSTRUCTIONS.md` (Revision 3, approved by the owner).
+> Review round numbering for Phase 4 restarts at 1; two submissions per round
+> (`/` Dashboard = A, `/progress` Progress = B), maximum three rounds overall.
+> Both latest submissions were `APPROVED` in round 1. Phase 5 has not started
+> and requires explicit owner approval of Phase 5 instructions and
+> implementation authorization.
+
+## P4.1 Goal
+
+Implement Phase 4 — Dashboard and Progress on the approved Phase 0–3
+foundation: real Dashboard (`/`) with welcome, overview cards, active plans,
+upcoming tasks, project overview, weekly learning goal, recent activity and
+quick actions; real Progress (`/progress`) with summary indicators, plan and
+project progress, the Recharts weekly learning-activity chart and goal
+completion indicator; editable weekly learning goal in Settings; Achievements
+placeholder copy update only; tests, captures, two-submission Gemini review,
+docs and handoff. No Phase 5/Priority 2/3 work.
+
+## P4.2 Preflight findings (2026-12-30)
+
+- Repository: `main` at commit `0cee8f9` ("commit updated Phase 3", matching
+  `origin/main`), clean except the approved untracked
+  `docs/planning/PHASE_4_INSTRUCTIONS.md` (Revision 3). Protected documents
+  (`PRODUCT.md`, `FEATURES.md`, `DESIGN_BRIEF.md`, `TECHNICAL_PLAN.md`,
+  `PHASE_0`–`PHASE_3` instructions, project `CLAUDE.md`) unchanged.
+- Baseline before edits: `npm run lint` clean; `npm test` 25 files / 218 tests
+  passed; `npm run build` passed; Playwright 95 tests passed (default config on
+  port 5173; port 5173 was free at preflight).
+- Gemini quota before design: `agy usage` reports 89% weekly limit remaining
+  (above the 10% stop threshold).
+- Recharts is not installed in `package.json`/`package-lock.json`; existing
+  dependency convention is caret ranges in `package.json`, exact versions in
+  `package-lock.json`, actual versions recorded in README.
+- Global workflow scripts inspected read-only (`agy-run.mjs`, `shoot.mjs`).
+
+## P4.3 Scope (approved P4-D1–P4-D13)
+
+- Weekly-goal data support using existing `settings.weeklyGoal.target`: pure
+  `updateWeeklyGoal` action, `weeklyGoalInputSchema` (whole numbers 0–99),
+  store `setWeeklyGoal`; no schemaVersion/entity-shape change; target 0 means
+  "no weekly target set"; no activity event.
+- Local-date helper and weekly selectors: `getWeeklyLearningTasks`,
+  `getWeeklyGoalProgress`, `getWeeklyActivity` using approved rule: completed
+  learning tasks only, local `completedAt` date from the week's Monday through
+  `todayString` inclusive (future-dated tasks after today excluded even inside
+  the current week), project-only tasks excluded, plan/skill/topic and
+  no-project tasks count, skill/topic completions never count; future days zero
+  and activity total equals goal count; no rolling seven-day window.
+- Install only `recharts` (current stable, existing npm/caret/lockfile/README
+  convention) and use it only on Progress for the weekly learning-activity bar
+  chart; accessible figure/summary/data alternative, ResponsiveContainer,
+  existing tokens, Light/Dark, reduced motion; honest empty state when no
+  completed weekly learning tasks.
+- Real Dashboard (`/`): welcome (profile.name or fallback), four overview cards
+  (Active learning plans, Pending tasks, Overdue tasks, Active projects status
+  != completed), up to 4 active plans sorted updatedAt/createdAt desc, up to 5
+  upcoming tasks via existing getUpcomingTasks/sortTasks (overdue not duplicated
+  in list), up to 4 non-completed projects sorted updatedAt/createdAt desc,
+  latest 5 recent activity entries newest first, weekly goal card
+  (count/target, capped ProgressBar, Goal met state, target-0 state, link to
+  Settings), quick actions New Plan/New Task/New Project opening shared modals,
+  full TaskDetailsModal with existing task handlers/edit/delete per P4-D10.
+- Real Progress (`/progress`): summary cards for completed plans, active plans,
+  completed skills, lifetime/all completed tasks (including project-only tasks,
+  deliberately distinct from weekly learning tasks), weekly goal completion
+  indicator, Recharts weekly learning-activity chart, per-plan ProgressBar rows
+  for all plans, per-project ProgressBar rows for all projects, honest empty
+  states, no achievements/streaks/history.
+- Settings weekly goal section between Theme and Profile placeholder: labelled
+  numeric input 0–99, helper rule text (Monday–Sunday, completion no later than
+  today, future-dated/project-only excluded, skills/topics not counted), inline
+  validation, explicit Save button with toast, no auto-save, no profile editing.
+- Achievements placeholder copy only: remove "weekly goals" reference; no
+  achievement functionality.
+- Unit/Playwright tests, `captures/phase-4/`, two-submission Gemini design/review
+  (A `/` Dashboard, B `/progress` Progress; same round; max 3 rounds; per-
+  submission verdicts recorded), README/PLAN/LEARNING_NOTES updates.
+
+## P4.4 Not building in Phase 4
+
+- Achievements functionality/cards/badges/streaks/goal history/historical
+  charts; Achievements remains an honest placeholder (copy update only).
+- Notifications/reminder preferences/reminder UI; edits to
+  `settings.reminders.enabled`.
+- Profile editing or profile-name settings form.
+- Advanced analytics, custom date ranges, rolling seven-day windows,
+  export/backup, cloud sync, auth/backend/database/deployment/payments.
+- New dependencies beyond Recharts; further Recharts charts beyond the weekly
+  learning-activity chart on Progress; Recharts on Dashboard/other routes.
+- New schema fields/migrations/schemaVersion; new activity event types; new
+  routes; changes to existing plan/skill/topic/task/resource/project CRUD or
+  delete cascades; Phase 5 hardening work.
+
+## P4.5 Design requirements (full text of DESIGN_BRIEF.md)
+
+# SkillTrack --- UI/UX Design Brief
+
+## 1. Design Objective
+
+Create a modern, polished and professional SaaS-style application that
+makes learning and personal development feel organised and manageable.
+
+The interface should communicate: - Clarity. - Progress. - Focus. -
+Productivity. - Professionalism. - Simplicity.
+
+SkillTrack should look like a credible product that could be used daily
+by students, developers and professionals.
+
+## 2. Overall Visual Direction
+
+Use a modern productivity-dashboard aesthetic.
+
+The interface should feature: - Clean layouts. - Clear visual
+hierarchy. - Consistent spacing. - Well-designed cards. - Subtle borders
+and shadows. - Readable typography. - Balanced use of colour. -
+Carefully designed empty states. - Smooth but restrained interactions.
+
+Avoid: - Excessive gradients. - Excessive glassmorphism. - Too many
+decorative elements. - Overcrowded dashboards. - Unnecessary
+animations. - Childish gamification. - Inconsistent component styles.
+
+The interface should prioritise usability over decoration.
+
+## 3. Colour System
+
+Develop a consistent colour system that supports Light and Dark themes.
+
+A possible starting direction is:
+
+### Primary colour
+
+Use a professional indigo or blue-violet accent to communicate focus,
+progress and technology.
+
+### Supporting colours
+
+-   Green for completed activities and positive progress.
+-   Amber for warnings and upcoming deadlines.
+-   Red for errors and overdue items.
+-   Neutral greys for backgrounds, borders and secondary text.
+
+These colours should be used consistently and should not overwhelm the
+interface.
+
+Define colours using reusable CSS variables or design tokens.
+
+Do not scatter arbitrary colour values throughout components.
+
+## 4. Typography
+
+Use a modern, highly readable sans-serif typeface.
+
+Typography should establish a clear hierarchy between: - Page titles. -
+Section headings. - Card titles. - Body text. - Descriptions. -
+Labels. - Supporting information.
+
+Use consistent font sizes, weights and line heights.
+
+Avoid excessively small text, especially on mobile screens.
+
+## 5. Application Layout
+
+### Main desktop layout
+
+Use a dashboard-style application structure.
+
+The main layout should contain:
+
+**Sidebar** - SkillTrack logo and name. - Dashboard. - My Learning. -
+Explore Roadmaps. - My Tasks. - My Projects. - Progress. -
+Achievements. - Profile and Settings.
+
+**Main content area** - Page heading. - Relevant actions. - Main page
+content. - Cards, lists, charts or tables where appropriate.
+
+**Top navigation area**
+
+May contain: - Page context or breadcrumb. - Search, where useful. -
+Notification indicator. - User profile menu. - Theme-related access
+where appropriate.
+
+The layout should remain consistent across the application.
+
+### Mobile layout
+
+The desktop sidebar should not simply be squeezed onto mobile.
+
+Use an appropriate mobile navigation pattern, such as a collapsible
+navigation drawer or compact bottom navigation.
+
+Ensure that the primary actions remain easy to access.
+
+## 6. Dashboard Design
+
+The dashboard should provide a useful summary without overwhelming the
+user.
+
+Suggested content order: 1. Welcome section. 2. Key learning statistics.
+3. Active learning plans. 4. Upcoming tasks. 5. Project overview. 6.
+Weekly learning goal. 7. Recent activity.
+
+Use cards and progress indicators where they improve understanding.
+
+Every statistic must be derived from actual application data.
+
+## 7. Learning Plan Design
+
+Learning plans should be easy to browse and understand.
+
+Each plan card may show: - Plan title. - Short description. -
+Category. - Progress percentage. - Completion indicator. - Number of
+skills. - Optional target date.
+
+The plan details page should clearly distinguish completed, active and
+upcoming learning activities.
+
+Use expandable sections for detailed topics and tasks.
+
+## 8. Roadmap Design
+
+Roadmaps should communicate a clear learning journey.
+
+Each roadmap should show: - Title. - Description. - Difficulty. -
+Estimated duration, when defined. - Skills or stages. - A clear preview
+action. - An action to add the roadmap to My Learning.
+
+Use visual stage indicators where useful.
+
+Do not make roadmaps unnecessarily complicated.
+
+## 9. Task Design
+
+Tasks should be easy to scan and manage.
+
+Use clear visual distinctions for: - Pending tasks. - Completed tasks. -
+Upcoming deadlines. - Overdue tasks. - High-priority tasks.
+
+Provide useful filtering and sorting controls.
+
+Task creation and editing should use simple, accessible forms.
+
+## 10. Project Design
+
+Projects should be presented in a clean card or list layout.
+
+Each project should communicate: - Project name. - Description. -
+Status. - Progress. - Relevant dates. - Technologies used.
+
+Project details should organise milestones, tasks and links into clear
+sections.
+
+Do not overload the project overview with every detail.
+
+## 11. Progress and Achievement Design
+
+Use charts, progress bars and achievement cards to communicate real
+progress.
+
+Charts should have: - Clear labels. - Understandable scales. -
+Meaningful data. - Responsive dimensions. - Accessible supporting text.
+
+Achievement elements should be subtle and professional.
+
+## 12. Light, Dark and System Themes
+
+Theme support is a core design requirement, not a decorative
+afterthought.
+
+Implement three modes:
+
+### Light
+
+Use light backgrounds, readable dark text and appropriate borders.
+
+### Dark
+
+Use dark neutral backgrounds, readable light text and carefully selected
+accent colours.
+
+### System
+
+Follow the operating system or browser's preferred colour scheme.
+
+System should be the default for new users.
+
+### Behaviour
+
+-   Detect the system preference.
+-   React to system preference changes when System mode is active.
+-   Preserve manually selected Light or Dark mode.
+-   Persist the user's selection.
+-   Apply the selected theme across every page and component.
+-   Ensure charts, forms, modals, menus and notifications support both
+    themes.
+-   Avoid a visible flash of the wrong theme during initial page
+    loading.
+
+Use centralised theme tokens rather than implementing themes separately
+in every component.
+
+## 13. Responsive Design
+
+The application must work well across: - Large desktop screens. -
+Standard laptop screens. - Tablets. - Mobile phones.
+
+Test at a minimum of: - Desktop: 1440px viewport width. - Mobile: 390px
+viewport width.
+
+### Responsive requirements
+
+-   No horizontal overflow.
+-   No clipped content.
+-   Navigation must remain usable.
+-   Cards should adapt to available width.
+-   Forms should remain accessible.
+-   Tables should have an appropriate mobile presentation.
+-   Buttons and interactive controls should be comfortable to use.
+-   Text should remain readable.
+
+Do not treat responsive design as a final cosmetic task. Consider it
+throughout development.
+
+## 14. Components and Consistency
+
+Build reusable components where appropriate.
+
+Potential shared components include: - Sidebar. - Top navigation. - Page
+header. - Statistic card. - Learning plan card. - Roadmap card. -
+Project card. - Task item. - Progress bar. - Status badge. - Modal. -
+Form controls. - Empty state. - Confirmation dialog. - Toast or feedback
+message.
+
+Components should use consistent spacing, typography, colours and
+interaction patterns.
+
+Avoid creating separate versions of the same component without a clear
+reason.
+
+## 15. Accessibility and Interaction
+
+The interface should support: - Clear keyboard focus. - Accessible form
+labels. - Appropriate colour contrast. - Meaningful button labels. -
+Clear validation messages. - Understandable status indicators. -
+Appropriate confirmation before destructive actions.
+
+Do not rely on colour alone to communicate status.
+
+Animations should be restrained and should respect reduced-motion
+preferences.
+
+## 16. Design Review Requirements
+
+Gemini should review the implemented interface using screenshots.
+
+The visual review should check: 1. Visual hierarchy. 2. Alignment and
+spacing. 3. Typography. 4. Colour consistency. 5. Component consistency.
+6. Desktop layout. 7. Mobile layout. 8. Light theme. 9. Dark theme. 10.
+Usability and accessibility concerns.
+
+Review screenshots at 1440px and 390px.
+
+When issues are found, provide specific, actionable corrections rather
+than vague opinions.
+
+The implementation should go through the agreed review and correction
+process, with a maximum of three correction rounds for each review
+cycle.
+
+## 17. Final Design Standard
+
+SkillTrack should feel like a cohesive, production-quality SaaS product.
+
+Every screen should appear to belong to the same application.
+
+The design must support the actual functionality and should never use
+attractive but misleading placeholder interactions.
+
+
+## P4.6 Phase 4 design task (for Gemini)
+
+Extend the approved Phase 0–3 visual system (tokens in
+`src/styles/tokens.css`, shared components and pages) to cover Phase 4 —
+Dashboard, Progress, and the Settings weekly-goal section. Keep the existing
+look: neutral slate surfaces, indigo primary, restrained semantic colours, 1px
+borders, 12px card radius, existing fonts and spacing/typography conventions.
+Do not redesign Phase 0–3 shell, shared modals or pages. Provide concrete,
+numbered spec values (px, rem, weights, token names) for the following. All
+P4-D1–P4-D13 decisions are settled and must be followed; no Achievements
+functionality; Recharts only on Progress for the weekly learning-activity chart.
+
+Existing tokens: `--bg`, `--surface`, `--surface-muted`, `--surface-elevated`,
+`--border`, `--border-strong`, `--fg`, `--fg-muted`, `--primary`,
+`--primary-hover`, `--primary-fg`, `--primary-subtle`, `--success`,
+`--success-subtle`, `--warning`, `--warning-subtle`, `--danger`,
+`--danger-subtle`, `--radius-sm/md/lg`, `--shadow-sm`, `--shadow-hover`.
+
+Specify:
+
+1. **Dashboard page (`/`) — desktop 1440px and mobile 390px layout**
+   - Page context and Welcome section: keep a visible `h1` "Dashboard" (route/
+     nav tests expect it) and a welcome message using `Welcome back, <name>`
+     when `settings.profile.name` is non-empty or `Welcome to SkillTrack`
+     otherwise; no profile editing control.
+   - Quick actions "New Plan", "New Task", "New Project" (exact labels) opening
+     the existing shared modals; placement in header/welcome/actions area,
+     button hierarchy, responsive stacking (full-width mobile, 40px+ touch
+     targets), accessible names/icons, no fake controls.
+   - Four overview cards derived only from real data: Active learning plans
+     (`plan.status === 'active'`), Pending tasks (`task.status === 'pending'`),
+     Overdue tasks (`getOverdueTasks`), Active projects (`status !==
+     'completed'`). Desktop/mobile grid, value typography, label treatment,
+     semantic tone rules (e.g. overdue emphasis) and no colour-only meaning.
+   - Suggested section order per DESIGN_BRIEF section 6: Welcome, key learning
+     statistics/overview cards, active learning plans, upcoming tasks, project
+     overview, weekly learning goal, recent activity (quick actions may sit in
+     the header/welcome/quick-actions area). Show spacing, card/grid structure
+     and responsive behavior for each section.
+   - Active learning plans section: up to 4 active plans sorted by updatedAt
+     desc then createdAt desc; card/row design showing title/category, status
+     context, ProgressBar from `getPlanProgress` with honest "No skills yet"
+     empty state, link to `/learning/:planId`; empty state with links to My
+     Learning/Explore Roadmaps.
+   - Upcoming tasks section: up to 5 pending tasks from `getUpcomingTasks`
+     (today through today + 7 inclusive), sorted due-date ascending; row design
+     showing title, due date/state (Overdue/Upcoming/neutral with text + icon),
+     priority and learning/project context; clickable row/title opens the full
+     shared `TaskDetailsModal` (Mark Complete/Pending, Edit, Delete as on
+     `/tasks`); no overdue duplicates in the list; honest empty state linking
+     `/tasks`.
+   - Project overview section: up to 4 non-completed projects sorted
+     updatedAt/createdAt desc; row/card design showing title, StatusBadge,
+     ProgressBar from `getProjectProgress` (null -> "No tasks yet"), link to
+     `/projects/:projectId`; empty state linking `/projects`.
+   - Weekly learning goal card: count/target text
+     `X of Y completed learning tasks this week`, ProgressBar with visual fill
+     capped at 100% while showing the true count, "Goal met" text/icon when
+     count >= target and target > 0, true count when over target, target 0 as
+     "No weekly target set" with real completed count and no percentage/goal-
+     completion claim, and link to `/settings`; no inline edit/streaks/history.
+   - Recent activity section: latest 5 entries newest first by timestamp, all
+     existing activity types with plain-text labels and readable timestamps;
+     subtle icon/tone treatment if useful, honest empty state, no invented data.
+   - Responsive layout at 1440px and 390px with no horizontal overflow; loading/
+     empty data states.
+
+2. **Progress page (`/progress`) — desktop 1440px and mobile 390px layout**
+   - Page header/h1 "Progress" + subtitle context.
+   - Summary indicators/cards for Completed plans (`plan.status ===
+     'completed'`), Active plans (`plan.status === 'active'`), Completed skills
+     (`skill.completed === true`), and Completed tasks (`task.status ===
+     'completed'`, lifetime/all tasks including project-only tasks — clearly
+     distinct from weekly learning tasks). Also a goal completion indicator
+     presenting the approved weekly count/target and target-0 handling.
+   - Weekly learning activity section: Recharts bar chart Monday–Sunday with
+     the exact approved rule (local completion dates Monday–today inclusive,
+     future-dated tasks excluded), future days zero, total equals weekly goal
+     count, clear axis/units/labels, accessible supporting summary text and
+     text/table/list alternative, custom accessible tooltip styled with tokens,
+     ResponsiveContainer and explicit heights (suggest ~280px desktop / ~240px
+     mobile, or design-specified within 1440/390 no-overflow constraints),
+     existing token colours for Light/Dark, reduced motion, no hover-only data.
+     Honest empty state when there are no completed weekly learning tasks for
+     the current week (do not show an empty/fake chart).
+   - Plan progress section: all plans with `getPlanProgress` via existing
+     ProgressBar rows/cards (null -> "No skills yet"), empty state when no plans;
+     not Recharts.
+   - Project progress section: all projects with `getProjectProgress` via
+     existing ProgressBar rows/cards (null -> "No tasks yet"), empty state when
+     no projects; not Recharts.
+   - No achievements/streaks/goal history/notifications/advanced analytics;
+     smooth responsive layout at 1440/390.
+
+3. **Settings weekly goal section (`/settings`) — desktop/mobile**
+   - New "Weekly learning goal" section/card placed between the existing Theme
+     section and Profile placeholder; keep Theme and Profile placeholder styling
+     unchanged.
+   - Labelled numeric input showing `settings.weeklyGoal.target`, helper text
+     explaining approved rule (Monday–Sunday completed learning tasks only,
+     completion date no later than today, future-dated and project-only tasks
+     excluded; skills/topics do not count; no streaks/history), validation
+     range 0–99 with inline error placement, explicit Save button (not
+     auto-save), success toast behavior; target 0 presentation note; mobile
+     390px layout and accessible labels/focus.
+
+4. **Recharts integration and accessibility details**
+   - Chart figure/section semantics, heading, accessible name/description,
+     visible concise summary text + accessible text/table/list alternative,
+     supplementary tooltips, keyboard/screen-reader behaviour, contrast,
+     no colour-only data, no horizontal overflow/clipped labels at 1440/390.
+   - Chart container heights, gridline/axis/tick/bar colours using existing
+     tokens only for Light and Dark, tooltip style, empty-state box style.
+
+5. **States, accessibility and mobile**
+   - Dashboard/Progress/Settings empty states (no plans, no tasks/projects, no
+     activity, no weekly data, target 0), focus rings, 40px+ mobile touch
+     targets, external/route link accessible names, status not by colour alone,
+     reduced motion, no horizontal overflow at 1440/390.
+
+6. **Theme notes**
+   - Light and Dark using existing tokens; only propose a new token if
+     essential and provide both values.
+
+Review page decision (P4-D12): two submissions per round — (A) `/` Dashboard
+at 1440/390, (B) `/progress` Progress at 1440/390, default System theme
+(Light-resolved), real UI-created data; same round number, maximum 3 rounds
+overall; record each submission/verdict separately in PLAN.md; Settings weekly
+goal covered by full captures/Playwright, not a third Gemini submission.
+
+## P4.7 Decisions recorded (owner-approved)
+
+All P4-D1–P4-D13 settled in Revision 2/3: weekly-goal rule including
+Monday-through-today local completion and future-date exclusion; Recharts
+package/version/accessibility/responsive/theme; Settings goal UI and 0–99/zero
+semantics; Dashboard goal display/cards/welcome/sections/interactions; Progress
+metrics (lifetime/all completed tasks vs learning-tasks-only weekly metrics)
+and chart composition; Gemini review pages/submissions/capture substitution;
+Achievements placeholder copy update only.
+
+## P4.8 Design and review status (Phase 4)
+
+- **Gemini design:** ran. Exact command:
+  `node C:\Users\ADMIN\.claude\workflow\bin\agy-run.mjs design --plan PLAN.md --out DESIGN.md --request "Phase 4 — Dashboard and Progress only: ..."`
+  Result: `RESULT: DESIGN_OK`; the global script wrote `DESIGN.md` (stamp:
+  `DESIGN generated by agy | conversation=117781c8-bf5e-4171-a6a0-4a045691e2f1`).
+  Claude Code did not edit `DESIGN.md`.
+- **Gemini review (P4-D12):** two submissions per round, max 3 rounds, round
+  numbering restarted at 1 for Phase 4. Latest results: Submission A round 1
+  `APPROVED`; Submission B round 1 `APPROVED`. Overall Phase 4 review status:
+  `APPROVED` (both latest submissions approved with the `REVIEWED_BY: agy`
+  stamp).
+- **Review coverage limit:** each submission reviewed only its two images
+  (1440/390, default System theme resolved to Light). Dark theme, Settings
+  weekly-goal interactions, modals, storage states and other pages were covered
+  by `captures/phase-4/`, Playwright and unit tests, not by Gemini.
+
+### Review-round record (Phase 4)
+
+Two submissions per round: **A = `/` Dashboard**, **B = `/progress` Progress**.
+Each submission used the global review command with
+`screenshots/desktop.png` and `screenshots/mobile.png` after checking
+`screenshots/` contained only those two files. Maximum 3 rounds overall.
+`REVIEW.md` is overwritten by each submission, so each verdict/stamp is recorded
+here.
+
+| Round | Submission | Page | Result | New `REVIEW.md` produced with stamp? | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | A | `/` Dashboard (1440/390, default Light) | `APPROVED` | Yes — `REVIEWED_BY: agy`, `round=1/3`, `verdict=APPROVED`, conversation `14ae0b2b-38e4-4128-8b64-3f44505ead1e` | No corrections requested. |
+| 1 | B | `/progress` Progress (1440/390, default Light) | `APPROVED` | Yes — `REVIEWED_BY: agy`, `round=1/3`, `verdict=APPROVED`, conversation `1022def9-8a2d-4f70-b8a1-b2ea2c6d6a77` | No corrections requested. |
+
+Overall Phase 4 review status: both latest submissions (round 1 A and B) are
+`APPROVED`. The latest `REVIEW.md` on disk is Submission B round 1 with the
+`REVIEWED_BY: agy` stamp; Submission A round 1's verdict is recorded from the
+actual printed `RESULT: APPROVED` and its stamp above.
+
+**Review capture substitution (owner-approved P4-D12):**
+`e2e/review-capture-phase4.mjs` (`npm run capture:review:phase4 -- A|B`) creates
+real data through the UI using shared `e2e/phase4-data.mjs`, clears old `.png`
+files from `screenshots/`, and writes exactly `screenshots/desktop.png` and
+`screenshots/mobile.png`. Reproducible setup (content deterministic; IDs random):
+1. Open `/roadmaps` and click **Add to My Learning** on **Frontend Development**.
+2. On its Learning Details, mark **HTML & CSS Fundamentals** complete (one
+   completed skill).
+3. On `/learning`, create **Completed Foundations** (category Frontend) and
+   open it; click **Mark Completed**.
+4. On `/projects`, create **Portfolio Website** (description, start today−10,
+   target today+20, status In Progress, technologies `React, Vite, Tailwind CSS,
+   JavaScript`, repository `https://github.com/example/portfolio`, live
+   `https://portfolio.example.com`) and **Learning Tracker API** (description,
+   start today+2, status Planned, technologies `Node.js, Express, SQLite`,
+   repository `https://github.com/example/learning-tracker-api`).
+5. On `/tasks`, create via dialogs: *Build responsive header* (due today+1,
+   high, plan Frontend Development, skill HTML & CSS Fundamentals, project
+   Portfolio Website — pending upcoming), *Set up Vite and Tailwind* (due
+   today−2, medium, plan, project — completed), *Implement project cards* (due
+   today+3, medium, plan, skill React Basics, project — completed), *Write
+   project README* (due today+2, low, project-only — pending), *Overdue cleanup*
+   (due today−1, high, plan — pending overdue). Mark *Set up Vite and Tailwind*
+   and *Implement project cards* complete. Weekly goal: 2 of 5 learning tasks
+   (project-only pending excluded; completed skill excluded); lifetime
+   completed tasks: 2; project progress: 50% (2 of 4 assigned tasks).
+6. Submission A captures `/`; Submission B captures `/progress`. Both at
+   1440×900 and 390×844, default System theme resolved to Light.
+
+## P4.9 Deviations from DESIGN.md
+
+- **Existing Phase 0–3 tokens kept.** DESIGN.md section 4 lists a few values
+  differing from `src/styles/tokens.css` (for example Light `--success`
+  `#16A34A` vs existing `#15803D`, Light `--danger` `#DC2626` vs existing
+  `#B91C1C`); the project rule to reuse existing tokens with no raw colours/new
+  tokens was followed, so the existing approved tokens are used unchanged.
+- **Chart animation disabled for all users.** DESIGN.md asks for
+  `isAnimationActive={false}` when `prefers-reduced-motion: reduce`; the chart
+  uses `isAnimationActive={false}` unconditionally to keep the chart stable and
+  restrained, which still respects reduced motion.
+- **Minor text/pluralization:** zero-target weekly goal text follows the
+  approved decision and shows `1 completed learning tasks this week` with the
+  real count (design template wording); no functional deviation.
+- **Review capture substitution** recorded in P4.8 (owner-approved P4-D12).
+- **Achievements placeholder copy** updated per P4-D13 (remove "weekly goals"
+  wording only; no achievement functionality).
+- **Generated DESIGN.md** contains a short Gemini preamble line before the
+  specification; the file is owned by the global script and was not edited by
+  Claude Code.
+
+## P4.10 Outstanding items and known limitations
+
+- Phase 4 is OWNER APPROVED / COMPLETE (approved 2026-12-30). Phase 5 has not
+  started and remains blocked until the owner explicitly approves Phase 5
+  instructions and authorizes implementation.
+- Build emits a Vite chunk-size warning (`Some chunks are larger than 500 kB
+  after minification`) because Recharts is included in the Progress route's
+  static bundle under the existing route configuration. Build still passes; no
+  architecture/code-splitting change was made because that was outside approved
+  Phase 4 scope.
+- **Known limitation / separate maintenance follow-up — moderate development-only
+  `minimatch` advisory:** `npm audit` reports **GHSA-p9q2-3w37-w9wr** for
+  `minimatch@11.0.22` (moderate, CVSS 5.9, superlinear compile-time CPU DoS in
+  `mergeRows` via repeated `#mergeKeys` recomputation; vulnerable range
+  `>=11.0.0 <11.0.25`). It is a **transitive development-only** dependency via
+  `eslint@10.17.0` and `@eslint/config-array@0.23.7`, which both require
+  `minimatch@^11.0.5`; `npm audit --omit=dev` reports 0 production
+  vulnerabilities. A compatible patched `minimatch@11.0.25` exists and fits
+  those ranges. No dependency or lockfile change was made in Phase 4; handle
+  this separately as a scoped maintenance update with explicit owner
+  authorization (do not run automatic audit fixes as part of Phase 4).
+- Gemini's Phase 4 review covered only two submissions at 1440/390 in the
+  default Light-resolved theme; Dark theme, Settings weekly goal interactions,
+  modals, charts' hover behaviour and storage states were checked by
+  `captures/phase-4/`, Playwright and unit tests, not Gemini.
+- Achievements remains an honest placeholder; only its copy was updated per
+  P4-D13. No achievements functionality, notifications, streaks, goal history,
+  advanced analytics or profile editing was built.
+
+## P4.11 Phase 4 checklist
+
+- [x] Preflight and baseline (218 unit, 95 e2e, lint, build) passed; quota 89%
+- [x] Gemini design ran (`DESIGN_OK`) and DESIGN.md left unedited
+- [x] Weekly-goal validation/action/store and local-date/weekly selectors
+- [x] Recharts 3.11.3 installed only; weekly learning-activity chart on Progress
+- [x] Real Dashboard with welcome, overview cards, active plans, upcoming tasks,
+      project overview, weekly goal, recent activity, quick actions and full
+      TaskDetailsModal interactions
+- [x] Real Progress with summary metrics, lifetime completed tasks, chart,
+      plan/project progress and goal indicator
+- [x] Settings weekly goal section; Achievements placeholder copy update
+- [x] Unit tests (29 files, 240 tests) and Playwright tests (108 tests)
+- [x] Captures `captures/phase-4/` (48 images) and review images per submission
+- [x] Gemini review round 1 (A and B) — both `APPROVED`
+- [x] Documentation (README, PLAN, LEARNING_NOTES)
+- [x] Owner review and approval of Phase 4 (OWNER APPROVED / COMPLETE, 2026-12-30)
+
+## P4.12 Commands and results (Phase 4)
+
+| Command | Result |
+| --- | --- |
+| `git status` / `git log` (preflight) | `main` at `0cee8f9` matching `origin/main`; only approved untracked `docs/planning/PHASE_4_INSTRUCTIONS.md`; protected docs unchanged |
+| `agy usage` (preflight) | 89% weekly limit remaining |
+| `npm run lint` / `npm test` / `npm run build` (baseline) | Lint clean; 25 files, 218 tests; build passed |
+| `npm run test:e2e` (baseline) | 95 tests passed |
+| `agy-run.mjs design --plan PLAN.md --out DESIGN.md ...` | `RESULT: DESIGN_OK`; script wrote `DESIGN.md` |
+| `npm install recharts` | Installed `recharts` 3.11.3 (`^3.11.3`); no other dependency added |
+| `npm run lint` | Passed |
+| `npm test` | 29 files, 240 tests passed |
+| `npm run build` | Passed (Vite 8.4.6); chunk-size warning noted in P4.10 |
+| `npm run test:e2e` | 108 tests passed (95 Phase 0–3 + 13 Phase 4) |
+| `node e2e/capture-phase4.mjs http://localhost:5173` | 48 PNG captures in `captures/phase-4/` |
+| `node e2e/review-capture-phase4.mjs A http://localhost:5173` | `screenshots/desktop.png`, `screenshots/mobile.png` (Submission A) |
+| `agy-run.mjs review ... --round 1 --max 3` (A) | `RESULT: APPROVED`; `REVIEW.md` stamped round 1 |
+| `node e2e/review-capture-phase4.mjs B http://localhost:5173` | `screenshots/desktop.png`, `screenshots/mobile.png` (Submission B) |
+| `agy-run.mjs review ... --round 1 --max 3` (B) | `RESULT: APPROVED`; `REVIEW.md` stamped round 1 (latest on disk) |
+
+---
+
 # SkillTrack — Phase 3 Plan (Projects — Basic)
 
 > **Phase 3 status: OWNER APPROVED / COMPLETE (approved 2026-12-30).**
