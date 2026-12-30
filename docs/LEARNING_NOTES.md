@@ -616,6 +616,8 @@ rules. It uses the same architecture as Phase 0–2: pure actions, pure selector
 Zod input validation, shared components and the existing store/adapter
 persistence. Screenshots and milestones are intentionally excluded.
 
+Phase 3 is OWNER APPROVED / COMPLETE (approved 2026-12-30).
+
 ### 1. Project actions (`src/store/actions/projects.js`)
 
 - `createProject(data, input, now)` validates input with `projectInputSchema`,

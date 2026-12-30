@@ -1,8 +1,8 @@
 # SkillTrack — Phase 3 Plan (Projects — Basic)
 
-> **Phase 3 status: implementation complete; awaiting owner approval of the
-> handoff.** This section is the Phase 3 record; the Phase 2, Phase 1 and
-> Phase 0 records below are preserved as written. Phase 3 instruction file:
+> **Phase 3 status: OWNER APPROVED / COMPLETE (approved 2026-12-30).**
+> This section is the Phase 3 record; the Phase 2, Phase 1 and Phase 0 records
+> below are preserved as written. Phase 3 instruction file:
 > `docs/planning/PHASE_3_INSTRUCTIONS.md` (Revision 2, approved by the owner).
 > Review round numbering for Phase 3 restarts at 1; two submissions per round
 > (`/projects` = A, `/projects/:projectId` = B), maximum three rounds overall.
@@ -537,7 +537,8 @@ Reproducible setup (content deterministic; IDs random):
    and theme toggle. Phase 3 instructions rule 15 limit changes to Phase 0–2
    files to the listed Phase 3 additions; modifying the shared top bar would
    change every page and conflict with the approved Phase 0 shell. Kept the
-   existing approved shell; recorded as unresolved in the handoff.
+   existing approved shell; this deviation was documented in the handoff and
+   accepted with owner approval of Phase 3 on 2026-12-30.
 2. **Existing token names/values kept.** `DESIGN.md` section 4 lists several
    values differing from `tokens.css` (for example dark `--bg` `#0B1120` vs
    existing `#0B0F19`, `--danger` `#DC2626` vs existing `#B91C1C`); it also says
@@ -564,8 +565,8 @@ Reproducible setup (content deterministic; IDs random):
 
 ## P3.9 Outstanding items and known limitations
 
-- Phase 3 handoff awaits explicit owner review and approval; Phase 4 has not
-  started.
+- Phase 3 is OWNER APPROVED / COMPLETE (approved 2026-12-30). Phase 4 has not
+  started and requires explicit owner authorization.
 - The mobile top-bar brand request from round 1 A/B was declined as a Phase 0
   shell change outside Phase 3 scope (see P3.8).
 - Project screenshots and milestones are intentionally not built (D1 and scope).
@@ -592,7 +593,7 @@ Reproducible setup (content deterministic; IDs random):
 - [x] Captures `captures/phase-3/` (48 images) and review images per submission
 - [x] Gemini review rounds 1–2 (A and B) — latest both `APPROVED`
 - [x] Documentation (README, PLAN, LEARNING_NOTES)
-- [ ] Owner review and approval of Phase 3 (required before Phase 4)
+- [x] Owner review and approval of Phase 3 (OWNER APPROVED / COMPLETE, 2026-12-30)
 
 ## P3.11 Commands and results (Phase 3)
 

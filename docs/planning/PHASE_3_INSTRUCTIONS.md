@@ -1,5 +1,5 @@
 SkillTrack — Phase 3 Instructions (Projects — Basic)
-Status: Revision 2 — owner-review draft awaiting explicit owner approval. Do not begin Phase 3 until the owner explicitly approves this file. Phase 0, Phase 1 and Phase 2 are approved.
+Status: Revision 2 — OWNER APPROVED / COMPLETE (approved 2026-12-30). Phase 0, Phase 1, Phase 2 and Phase 3 are approved. Do not begin Phase 4 without explicit owner authorization.
 
 Revision 2: incorporates the owner's settled decisions D1–D6 (screenshots excluded; task-project integration Interpretation A; project activity logging Interpretation B; project defaults and validation; comma-separated technologies normalization; two-submission Gemini review) and the required corrections: project detail route is /projects/:projectId everywhere; existing saved Task.projectId values must be explicitly tested as preserved; deleting a project preserves its tasks, all other task associations and activity, clearing only the deleted project's projectId references; and the Gemini design process is stated so Claude Code uses the global design command and never edits DESIGN.md directly (global scripts own DESIGN.md). No architecture, stack, schema or data-model change is introduced; screenshots are excluded and the date rule is input-schema-only.
 
