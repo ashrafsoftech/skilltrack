@@ -53,16 +53,16 @@
   --fg: #F8FAFC;
   --fg-muted: #94A3B8;
 
-  --primary: #6366F1;
-  --primary-hover: #818CF8;
-  --primary-fg: #FFFFFF;
+  --primary: #818CF8;
+  --primary-hover: #A5B4FC;
+  --primary-fg: #0B0F19;
   --primary-subtle: #1E1B4B;
 
   --success: #22C55E;
   --success-subtle: #052E16;
   --warning: #F59E0B;
   --warning-subtle: #451A03;
-  --danger: #EF4444;
+  --danger: #F87171;
   --danger-subtle: #450A0A;
 
   --overlay: rgba(15, 23, 42, 0.5);

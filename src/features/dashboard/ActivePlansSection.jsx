@@ -16,6 +16,7 @@ export function ActivePlansSection({ plans, skills, topics }) {
         </h2>
         <Link
           to="/learning"
+          aria-label="View all active learning plans"
           className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-9"
         >
           View all

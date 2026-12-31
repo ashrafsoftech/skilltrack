@@ -13,6 +13,8 @@ export default defineConfig({
     '**/review-capture-phase3.mjs',
     '**/capture-phase4.mjs',
     '**/review-capture-phase4.mjs',
+    '**/capture-phase5.mjs',
+    '**/review-capture-phase5.mjs',
     '**/routes.mjs',
     '**/helpers.mjs',
     '**/phase2-helpers.mjs',

@@ -239,7 +239,7 @@ export function LearningDetailsPage() {
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Link
           to="/learning"
-          className="inline-flex items-center gap-1 self-start rounded-[var(--radius-sm)] text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="inline-flex min-h-10 items-center gap-1 self-start rounded-[var(--radius-sm)] text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-9"
         >
           <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
           Back to My Learning

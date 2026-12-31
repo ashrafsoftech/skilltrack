@@ -35,7 +35,7 @@ export function ProjectProgressList({ projects, tasks }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link
                     to={`/projects/${project.id}`}
-                    className="break-words text-sm font-medium text-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="inline-flex min-h-10 items-center break-words text-sm font-medium text-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-0"
                   >
                     {project.title}
                   </Link>

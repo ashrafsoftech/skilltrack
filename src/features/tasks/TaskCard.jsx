@@ -52,7 +52,7 @@ export function TaskCard({
             <button
               type="button"
               onClick={onView}
-              className="block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="flex min-h-10 w-full items-center text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-0"
             >
               <span
                 className={`text-[15px] font-semibold leading-[1.4] ${

@@ -14,6 +14,20 @@ export function AppShell({ children }) {
 
   return (
     <div className="min-h-screen bg-bg text-fg">
+      <a
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          const main = document.getElementById('main-content');
+          if (main) {
+            main.focus();
+            main.scrollIntoView({ block: 'start' });
+          }
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-[var(--radius-md)] focus:border focus:border-border-strong focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-fg focus:shadow-[var(--shadow-hover)] focus:outline-2 focus:outline-offset-2 focus:outline-primary"
+      >
+        Skip to main content
+      </a>
       <div
         data-testid="app-shell-content"
         inert={isMobileNavOpen ? true : undefined}
@@ -23,7 +37,11 @@ export function AppShell({ children }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar menuButtonRef={menuButtonRef} />
           <StorageNotice />
-          <main className="mx-auto w-full max-w-[1184px] flex-1 px-4 py-5 lg:px-8 lg:py-8">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-[1184px] flex-1 px-4 py-5 outline-none lg:px-8 lg:py-8"
+          >
             {children}
           </main>
         </div>

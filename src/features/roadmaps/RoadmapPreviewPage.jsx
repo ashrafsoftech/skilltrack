@@ -51,7 +51,7 @@ export function RoadmapPreviewPage() {
     <>
       <Link
         to="/roadmaps"
-        className="mb-4 inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="mb-4 inline-flex min-h-10 items-center gap-1 rounded-[var(--radius-sm)] text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-9"
       >
         <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
         Back to Explore Roadmaps

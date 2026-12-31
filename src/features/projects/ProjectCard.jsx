@@ -82,7 +82,7 @@ export function ProjectCard({ project, tasks, onEdit, onDelete }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Repository for ${project.title} (opens in new tab)`}
-              className="inline-flex min-h-8 items-center gap-1 truncate rounded-[var(--radius-sm)] text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex min-h-10 items-center gap-1 truncate rounded-[var(--radius-sm)] text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-8"
             >
               Repo
               <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
@@ -94,7 +94,7 @@ export function ProjectCard({ project, tasks, onEdit, onDelete }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Live site for ${project.title} (opens in new tab)`}
-              className="inline-flex min-h-8 items-center gap-1 truncate rounded-[var(--radius-sm)] text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex min-h-10 items-center gap-1 truncate rounded-[var(--radius-sm)] text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-8"
             >
               Live
               <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />

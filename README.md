@@ -9,9 +9,10 @@ SkillTrack — *Learn with direction. Grow with purpose.*
 is complete and owner-approved (2026-12-28). Phase 2 — Tasks and Resources is
 complete and owner-approved. Phase 3 — Projects (Basic) is OWNER APPROVED /
 COMPLETE (approved 2026-12-30). Phase 4 — Dashboard and Progress is OWNER
-APPROVED / COMPLETE (approved 2026-12-30). Phase 5 has not started and requires
-explicit owner approval of Phase 5 instructions and implementation
-authorization.**
+APPROVED / COMPLETE (approved 2026-12-30). Phase 5 — Hardening is OWNER
+APPROVED / COMPLETE (approved 2026-12-31); Priority 1 is officially STABLE as
+authorized by the approved project roadmap. Phase 2/3 features have not been
+started and require separate explicit owner authorization.**
 
 Phase 1 adds learning plan CRUD on My Learning, the Explore Roadmaps list and
 Roadmap Preview with add-to-My-Learning, Learning Details with ordered skills
@@ -76,6 +77,8 @@ advanced analytics and profile editing are not built.
 - **Build chunk-size warning:** Vite reports a non-fatal >500 kB chunk warning
   because Recharts is statically included with the Progress route under the
   existing route setup; no code-splitting change was made in Phase 4.
+
+Phase 5 hardens existing Phase 0–4 behaviour without new features: dark-theme contrast tokens (`--primary #818CF8`, `--primary-fg #0B0F19`, `--danger #F87171`), a focus-visible Skip to main content link moving focus to `#main-content`, mobile 40px+ touch targets for small links/buttons, distinct accessible names for duplicate "View all"/roadmap Preview/Add controls, and a persistent polite toast live region. Phase 5 is OWNER APPROVED / COMPLETE (approved 2026-12-31); Priority 1 is officially STABLE. Phase 5 audit, evidence and review records are in `PLAN.md`; `captures/phase-5/` holds full captures.
 
 ## Tech stack and installed versions
 

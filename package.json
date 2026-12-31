@@ -18,7 +18,9 @@
     "capture:phase3": "node e2e/capture-phase3.mjs",
     "capture:review:phase3": "node e2e/review-capture-phase3.mjs",
     "capture:phase4": "node e2e/capture-phase4.mjs",
-    "capture:review:phase4": "node e2e/review-capture-phase4.mjs"
+    "capture:review:phase4": "node e2e/review-capture-phase4.mjs",
+    "capture:phase5": "node e2e/capture-phase5.mjs",
+    "capture:review:phase5": "node e2e/review-capture-phase5.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

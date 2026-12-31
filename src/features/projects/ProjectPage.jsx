@@ -54,7 +54,7 @@ export function ProjectPage() {
         <div className="mb-4">
           <Link
             to="/projects"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-sm)] text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-9"
           >
             <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
             Back to My Projects
@@ -67,7 +67,7 @@ export function ProjectPage() {
           <p className="mt-2 text-sm leading-[1.5] text-fg-muted">
             Project not found. It may have been deleted or the link is incorrect.
           </p>
-          <ButtonLink to="/projects" className="mt-4">
+          <ButtonLink to="/projects" className="mt-4" aria-label="Back to My Projects list">
             Back to My Projects
           </ButtonLink>
         </div>
@@ -100,7 +100,7 @@ export function ProjectPage() {
       <div className="mb-4">
         <Link
           to="/projects"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-sm)] text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-9"
         >
           <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
           Back to My Projects

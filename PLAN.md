@@ -1,3 +1,144 @@
+# SkillTrack — Phase 5 Plan (Hardening)
+
+> **Phase 5 status: OWNER APPROVED / COMPLETE (approved 2026-12-31). Priority 1
+> is officially STABLE as authorized by the approved project roadmap.**
+> Phase 5 instructions Revision 3 was explicitly approved by the owner on
+> 2026-12-31. This section is the Phase 5 record; the Phase 4, Phase 3, Phase 2,
+> Phase 1 and Phase 0 records below are preserved as written. Gemini design is
+> skipped by owner (P5-D8); Gemini review is kept (P5-D9), two submissions per
+> round, max three rounds; both latest submissions are APPROVED.
+
+## P5.1 Preflight findings (2026-12-31)
+
+- Repository: `main` at commit `6ca2738` ("commit phase 4", matching `origin/main`);
+  only `docs/planning/PHASE_5_INSTRUCTIONS.md` (Revision 3, owner approved) untracked.
+  Protected planning docs and CLAUDE files unchanged.
+- Baseline before edits: `npm run lint` clean; `npm test` 29 files / 240 tests
+  passed; `npm run build` passed (Vite 8.4.6; known >500 kB chunk warning from
+  Recharts static bundle — separate follow-up, P5-D7).
+- Baseline Playwright: 108 tests attempted with `npm run test:e2e`; 107 passed and
+  1 Phase 3 test (`projects.spec.js` "no project filter on /tasks") timed out
+  waiting for "New Project" under full-suite load; the same test passed when
+  rerun alone (11.4s). Recorded as a possible flake/load-timeout to observe during
+  Phase 5 regression testing; no test expectation was changed.
+- Gemini quota: `agy usage` reports 82% weekly limit remaining (above 10% stop).
+  Gemini design will be skipped by owner (P5-D8); Gemini review kept (P5-D9).
+- Port 5173 was free for the Playwright baseline and a SkillTrack dev server used
+  for the read-only audit; stopped after audit (no dev server left running).
+- No dependency or lockfile change planned; `npm audit fix` not run; `minimatch`
+  advisory and Vite chunk warning remain separate maintenance follow-ups (P5-D7).
+
+## P5.2 Hardening audit — read-only findings (2026-12-31)
+
+> **Historical snapshot:** this section records the pre-fix audit and initial proposal wording as written before owner decisions and implementation. Resolutions and implemented fixes are recorded in sections E–F, review results in P5.3, and final status in the header above. Phrases such as "No source/test/config change has been made yet", "Owner approval required", "Candidate...", or "proposal below" describe this historical audit state and are not current status.
+
+Audit method (manual + existing Playwright, no new dependency): inspected all
+routes/components/tests; ran a read-only browser audit at 1440×900 and 390×844
+in Light and Dark on all routes with empty and long/populated seed data, checking
+horizontal overflow, mobile target sizes, unnamed/duplicate accessible names,
+console/page errors; computed key token contrast ratios (WCAG 2.1 AA) per P5-D4.
+This P5.2 section is the historical pre-fix audit snapshot; implemented fixes and owner decisions are in sections E–F.
+
+### A. Fixed/confirmed findings (defects violating already-approved decisions; P5-D1 fix authority — historical audit snapshot; resolutions in section F)
+
+| ID | Severity | Area/route/file | Finding & evidence | Planned fix |
+| --- | --- | --- | --- | --- |
+| P5-A1 | High (a11y/contrast) | Dark theme tokens — `src/styles/tokens.css` | Computed WCAG 2.1 AA contrast in dark theme: `--primary #6366F1` on `--surface #111827` = 3.97:1 and on `--primary-subtle #1E1B4B` = 3.58:1; `--primary #6366F1` behind white text `--primary-fg` = 4.47:1 (below 4.5:1); `--danger #EF4444` on `--danger-subtle #450A0A` = 4.29:1. These pairs are used for text/links/status badges (e.g. `text-primary`, primary buttons, `StatusBadge` primary/danger, focus outlines). DESIGN_BRIEF requires appropriate contrast in both themes; P5-D4 says propose the smallest token change with Light/Dark values to the owner before editing tokens. | **Owner approval required (P5-D4):** dark-theme token updates only (Light theme pairs pass: primary/surface 6.29, primary-fg/primary 6.29, danger-subtle 5.30, success 4.57, warning 4.51; dark fg/muted/success/warning pairs pass). Candidate dark `--primary: #818CF8` (was #6366F1): contrast on surface 5.95, on `--primary-subtle` 5.36, on bg 6.42; paired candidate `--primary-fg: #0B0F19` gives 6.42 on #818CF8 (alternatively keep #6366F1 button with `--primary-fg`? Check exact approved pair). Candidate dark `--danger: #F87171` on `--danger-subtle` 5.84 and surface 6.41. No token changed yet; wait for owner-approved exact values. |
+| P5-A2 | Medium (a11y/touch) | Mobile links/buttons at 390px — several pages | Read-only mobile audit at 390px found interactive targets below 40px height: `Back to My Learning` 20px high (LearningDetails), `Back to Explore Roadmaps` 20px high (RoadmapPreview), `Back to My Projects` 36px high (ProjectPage), task title button 22px high (TaskCard), checkbox input box 20×20 inside its 40px label wrapper (visual box smaller; touch label is 40px), ProjectCard footer Repo/Live links 32px high, Plan progress/project progress links 20px high (ProgressPage), Recommended "Open Resource" link 20px high. Existing approved DESIGN_BRIEF section 13 requires comfortable touch targets at mobile; Phase 5 accessibility pass includes targets. | Add mobile-safe min-height/padding classes to the small text links/buttons (min-h-10 inline-flex items-center; project card links min-h-10 on mobile) without changing visual design/desktop sizes; add Playwright touch-target audit tests. Confirm checkbox 20px input inside 40px label is acceptable (touch target is the label) — if owner wants larger visible box, ask. |
+| P5-A3 | Medium (a11y/names) | Duplicate accessible names: ThemeToggle, Roadmaps "Add to My Learning"/Preview, Dashboard "View all", Project/MyLearning/Projects "Back" links | Audit found duplicate accessible names: ThemeToggle renders both desktop and mobile buttons with same `aria-label="Switch to dark/light theme"` (one hidden by CSS but still in DOM/accessibility tree); Dashboard has 3 "View all" links (active plans, upcoming tasks, project overview); Roadmaps has 3 "Preview" links and 3 "Add to My Learning" buttons without roadmap-specific names; some pages have two "Back" links (ProjectPage invalid state + header, etc.) and duplicate buttons for navigation vs card actions. Screen-reader users cannot distinguish destinations. | Give each link/button a distinct accessible name (e.g. `Preview Frontend Development`, `Add Frontend Development to My Learning`, `View all active learning plans`, `View all upcoming tasks`, `View all projects`; hide the inactive ThemeToggle button from the accessibility tree with `aria-hidden`/`hidden` or `tabIndex=-1` responsive rendering as appropriate; distinguish duplicate Back links by context or remove redundant one only if it is a pure duplicate). Keep visible text unchanged where possible via `aria-label`. |
+| P5-A4 | Medium (a11y/announcement) | Toast live region — `src/components/Toast.jsx` | Toast returns null when no toast and mounts a new `role="status" aria-live="polite"` element only after message appears; many screen readers do not announce newly inserted live regions reliably, and multiple page toasts can be ambiguous. StorageNotice `role="status"` similarly mounts on state. Approved DESIGN_BRIEF section 15 requires understandable status indicators/feedback; Phase 5 accessibility pass includes accessible announcements. | Render a persistent visually hidden/consistent live region (or keep role=status container mounted) so toast/status messages are announced; preserve exact visible markup/copy and existing tests. No new dependency. |
+| P5-A5 | Medium (a11y/labels) | SkillCard topic action row — `src/features/learning/SkillCard.jsx` | Topic action buttons are hidden on desktop with `opacity-0 group-hover:opacity-100 group-focus-within:opacity-100`; they remain keyboard focusable (good focus-within reveal) but hidden controls with opacity 0 can still be read/focused and are invisible until focus; at mobile always visible. Verify keyboard/AT behavior and ensure focus reveals/does not leave invisible tab stops. Also `Topic`/skill action buttons are small icon buttons (xs 40x40 mobile, 28x28 desktop — desktop target size below 40 but desktop pointer target guideline is less strict; check approved DESIGN.md sizes). | Keep existing desktop hover/focus reveal; ensure buttons remain reachable via keyboard/focus-within (already) and add regression test; do not change visual design unless owner approves. Maybe record as accepted verified behavior if keyboard works. |
+| P5-A6 | Low/Medium (structure/a11y) | Missing main/skip link and heading/landmark check — `src/app/layout/AppShell.jsx`, pages | AppShell has `<main>` and sidebar/topbar landmarks but no skip-to-main link (none found). Keyboard users must tab through full sidebar on every page (7–9 links + theme toggle) to reach content. Approved DESIGN_BRIEF section 15 requires keyboard/focus accessibility; Phase 5 accessibility pass. | Decide whether adding a visually-hidden-until-focused "Skip to main content" link is a P5-D1 defect fix (small accessibility fix, no visual redesign) or new UI requiring approval. **Proposed:** add accessible skip link (screen-reader/keyboard only, appears on focus, existing token styling) as accessibility fix; list as owner-confirm item if not clearly within P5-D1. |
+| P5-A7 | Low (a11y/status) | Duplicate/contrast of status badges & icons | Verified statuses use text+icons (StatusBadge) and not colour alone; error text paired with AlertCircle in FormField; storage notice icon+text; goal status text+icon. Contrast check found dark primary/danger issues (P5-A1). No colour-only finding beyond token contrast. | Covered by P5-A1 token decision; no separate code change. |
+| P5-A8 | Low (edge/UI) | Invalid/empty states + console errors | Read-only audit across all routes (empty and long data, Light/Dark, 1440/390) showed **no horizontal overflow and no console/page errors** on current routes/states; existing invalid-ID states (learning/project/roadmap/not-found) display clear messages with back links; empty states exist for tasks/projects/dashboard/progress/settings; forms show inline validation per existing tests. No new empty/error defect confirmed beyond P5-A2/A3/A4/A5/A6. | Add regression tests for invalid/empty/edge data and long content; no code change unless new finding during test implementation. |
+| P5-A9 | Medium (a11y/interaction) | Checkbox visible/touch target — `src/components/Checkbox.jsx` | Checkbox input is 20×20 (md) / 18×18 (sm) inside a 40×40 label; touch target meets 40px via label, but the focus outline is on the 20px input only (visible but small) and small checkbox may be hard to tap; DESIGN_BRIEF asks comfortable controls/clear focus. | Verify via keyboard/focus test; consider keeping label wrapper 40px and visible box 20px (existing approved look) while ensuring focus-visible outline visible. Do not enlarge visual checkbox without owner approval; record as verified/acceptable. |
+| P5-A10 | Low (a11y/names) | Card stretched link + icon buttons | PlanCard/ProjectCard title link uses `after:absolute inset-0` stretched overlay; accessible name is title; Edit/Delete icon buttons have distinct aria-labels; card hover/focus works. Active "View all" duplicate names covered P5-A3. Topic/skill controls labelled. No unlabeled controls found at empty state; with populated data check similarly. | Verify populated card accessibility in Playwright (names/focus/links); fix only confirmed issues. |
+
+### B. Accepted limitations / out-of-scope (P5-D6 / P5-D7, do not change)
+
+- Existing approved deviations remain accepted: no top-bar notification/profile/search controls; no Phase 3 mobile top-bar brand; project Edit/Delete shared sm heights; existing approved token names/layout; chart animation disabled unconditionally; target-0 `1 completed learning tasks this week` wording; Achievements placeholder copy only.
+- `minimatch@11.0.22` GHSA-p9q2-3w37-w9wr moderate dev-only advisory (patched 11.0.25 available) and Vite >500 kB chunk warning remain documented separate maintenance follow-ups; no dependency/lockfile/bundle changes in Phase 5 (P5-D7).
+- No global error boundary/new error UI (P5-D5); the skip-link item P5-A6 was approved by the owner as an in-scope P5-D1 accessibility fix and implemented per sections E–F.
+- Pre-existing status headers in protected `PHASE_1_INSTRUCTIONS.md`/`PHASE_2_INSTRUCTIONS.md` show older draft statuses; do not edit protected files without owner approval.
+
+### C. Proposed Gemini review pages after audit (P5-D9 — resolved: owner approved A `/learning/:planId`, B `/progress`; review completed per P5.3)
+
+- Highest-issue pages from audit: **A = `/learning/:planId` Learning Details** (mobile back/Open Resource target issues, topic action hover/focus behavior, checkbox target, densest page: skills/topics/resources/recommended/Add Task/Resource flows, headings/sections) and **B = `/projects/:projectId` Project page** or **B = `/progress` Progress** (dark contrast/chart/plan-project progress mobile links; tokens affect all pages). Proposal: give the owner ranking/mobile link/contrast findings; recommend A = `/learning/:planId` (Learning Details) and B = `/progress` (Progress — chart + dark contrast + plan/project progress mobile links), both 1440/390 default System Light, real UI-created data. Owner confirmed A `/learning/:planId` and B `/progress` on 2026-12-31; review results are in P5.3.
+- Note: contrast token changes (P5-A1) affect dark theme across pages; both review submissions use default System Light per Phase 2–4 review setup, so dark-theme token fix will be covered by `captures/phase-5/` and manual contrast evidence rather than Gemini Light screenshots.
+
+### Verification results after Phase 5 fixes (2026-12-31)
+
+- `npm run lint`: passed, no errors/warnings.
+- `npm test`: 29 files, 240 unit tests passed (Phase 0–4 unchanged).
+- `npm run build`: passed (Vite 8.4.6; known non-fatal chunk-size warning unchanged).
+- `npm run test:e2e`: **114 tests passed** (108 Phase 0–4 including the earlier load-flaky Phase 3 test, plus 6 Phase 5 hardening tests).
+- `node e2e/capture-phase5.mjs http://localhost:5173`: 48 PNG captures in `captures/phase-5/`.
+- Review images per submission recorded in P5.3; `screenshots/` holds the latest Submission B pair (desktop.png, mobile.png).
+
+### E. Owner decisions received and implemented (2026-12-31)
+
+- **P5-A1 dark-theme contrast tokens — APPROVED exact values:** `--primary: #818CF8`, `--primary-fg: #0B0F19`, `--danger: #F87171`; light-theme tokens unchanged. Implemented in `src/styles/tokens.css` dark block only; `--primary-hover` set to `#A5B4FC` as the lighter companion hover value (existing design used a lighter hover token in dark; verified contrast 9.61 with dark primary-fg). Measured contrast after implementation: dark primary/surface 5.95, primary/primary-subtle 5.36, primary/bg 6.42, primary-fg/primary 6.42, primary-fg/primary-hover 9.61, danger/surface 6.41, danger/danger-subtle 5.84, danger/bg 6.92, fg/surface 16.96, fg-muted/surface 6.92, fg-muted/surface-muted 5.71, success/success-subtle 6.54, warning/warning-subtle 6.97; light primary/surface 6.29, primary-hover/primary-fg 7.90, danger/danger-subtle 5.30. All key pairs now meet WCAG AA 4.5:1 for normal text.
+- **P5-A6 skip-to-main link — APPROVED as in-scope P5-D1 accessibility fix:** added `Skip to main content` link as first focusable element in `src/app/layout/AppShell.jsx`, visually hidden via sr-only until keyboard-focused (then visible fixed top-left using existing tokens), activating moves focus to `#main-content` (`<main id="main-content" tabIndex={-1}>`). Playwright test verifies hidden state, Tab focus visibility, Enter/click focus move, and next Tab stays in main.
+- **P5-D9 Gemini review pages — APPROVED:** A = `/learning/:planId`, B = `/progress`; 1440/390, default System Light, real UI-created data, two submissions per round, max three rounds. No third submission.
+
+### F. Implemented P5-D1 defect fixes (evidence)
+
+| Finding | Files changed | Fix | Evidence |
+| --- | --- | --- | --- |
+| P5-A1 | `src/styles/tokens.css` | Dark `--primary #818CF8`, `--primary-fg #0B0F19`, `--danger #F87171`; companion hover `#A5B4FC`; light unchanged | Contrast ratios above; `e2e/phase5-hardening.spec.js` asserts computed dark tokens on /settings. |
+| P5-A6 | `src/app/layout/AppShell.jsx` | Skip link + `main#main-content tabIndex=-1`; focus moves into main | `phase5-hardening.spec.js` skip-link test passes. |
+| P5-A2 | `LearningDetailsPage.jsx`, `RoadmapPreviewPage.jsx`, `ProjectPage.jsx` (both Back links), `TaskCard.jsx` (title button), `ProjectCard.jsx` (Repo/Live links), `PlanProgressList.jsx`, `ProjectProgressList.jsx`, `RecommendedResources.jsx` | Mobile min-height 40px+ and inline-flex centering; desktop sizing preserved via `lg:` classes where appropriate | `phase5-hardening.spec.js` mobile target test checks all listed links/buttons >=40px at 390px; existing overflow/layout tests pass. |
+| P5-A3 | `ActivePlansSection.jsx`, `UpcomingTasksSection.jsx`, `ProjectOverviewSection.jsx`, `RoadmapCard.jsx`, `ProjectPage.jsx` | Distinct aria-labels: "View all active learning plans", "View all upcoming tasks", "View all projects", "Preview <roadmap>", "Add to My Learning: <roadmap>", invalid-state Back link labelled "Back to My Projects list"; visible text unchanged. ThemeToggle: existing desktop and mobile instances are CSS-hidden by viewport; audit check confirms only one visible button in accessibility tree per viewport (no code change required; record as verified). | `phase5-hardening.spec.js` distinct-name test and existing roadmaps/navigation tests pass. |
+| P5-A4 | `src/components/Toast.jsx` | Persistent `role="status" aria-live="polite"` container mounted even with no toast; inner toast markup unchanged | `phase5-hardening.spec.js` toast live-region test passes; existing toast text tests pass. |
+| P5-A5/A9/A10 | — (verified) | Existing desktop hover/focus reveal for topic actions, 40px checkbox label wrapper, stretched plan/project card title links all verified acceptable; no visual design change approved or made | Populated-card/topic checks covered by existing and new tests; record as verified accepted behavior. |
+| P5-A8 | — (regression tests added) | No empty/error/console defects found; added invalid-route/empty-route overflow+console checks and weekly-boundary regression in `phase5-hardening.spec.js` | `phase5-hardening.spec.js` 6 tests pass. |
+
+## P5.3 Gemini review record (Phase 5 — owner-approved pages, design skipped by P5-D8)
+
+- **Gemini design: skipped by owner (P5-D8).** No design command was run; existing Phase 4 DESIGN.md (Dashboard/Progress/Settings) remains the reference and was not edited.
+- **Owner-approved review pages (P5-D9):** Submission A = `/learning/:planId` Learning Details; Submission B = `/progress` Progress. 1440/390, default System Light, real UI-created data; two submissions per round, max 3 rounds; capture substitution `e2e/review-capture-phase5.mjs` (`npm run capture:review:phase5 -- A|B`) clears old PNGs and writes only the two review files; setup matches `e2e/phase4-data.mjs` (roadmap plan, completed plan, completed skill, tasks/projects).
+
+| Round | Submission | Page | Result | REVIEW.md stamp | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | A | `/learning/:planId` (Learning Details) | `CHANGES_REQUESTED` | Yes — `REVIEWED_BY: agy`, conversation `a4e30eb1-fb13-4a9d-b61e-f9eca47688eb`, `round=1/3`, `verdict=CHANGES` | Reviewer compared the Learning Details images against **Phase 4 DESIGN.md**, which specifies Dashboard `/`, Progress `/progress` and Settings `/settings` only (because P5-D8 skipped a Phase 5 design). It reported: (1) captured page is Learning Details, not the pages specified in DESIGN.md; (2) Dashboard sections missing; (3) Progress sections missing; (4) Settings weekly goal missing. This is a page/design-reference mismatch from skipping Gemini design, not an implementation defect: all four pages are implemented and tested (Phase 4 tests + Phase 5 captures). Items 1–4 were resolved by owner Option 3 (see overall Phase 5 review status below): correct the review context and rerun Submission A round 2 only. |
+| 1 | B | `/progress` (Progress) | `APPROVED` | Yes — `REVIEWED_BY: agy`, conversation `2622a95b-b67d-4b68-aebb-23daa3fc0019`, `round=1/3`, `verdict=APPROVED` | No corrections requested; reviewer verified summary grid, weekly goal, Recharts chart and plan/project progress at 1440/390. |
+| 2 | A | `/learning/:planId` (Learning Details) | `APPROVED` | Yes — `REVIEWED_BY: agy`, conversation `fed5adb4-8353-4b77-acb6-b78ddbb4e5bf`, `round=2/3`, `verdict=APPROVED` | Round 2 used the corrected Phase 5 review context `docs/planning/PHASE_5_REVIEW_CONTEXT.md` (instead of Phase 4 DESIGN.md) explaining that Phase 5 skips Gemini design and that Phase 4 DESIGN.md only covers Dashboard/Progress/Settings; reviewer assessed Learning Details against applicable Phase 1/2 requirements, Phase 5 hardening scope and approved visual system. No corrections requested; verified desktop/mobile layout, hierarchy/tokens, skills/topics, Resources empty state and Recommended Resources. |
+
+**Overall Phase 5 review status: APPROVED** — both latest submissions are APPROVED with REVIEWED_BY: agy stamps: Submission A round 2 `/learning/:planId` (conversation `fed5adb4-8353-4b77-acb6-b78ddbb4e5bf`) and Submission B round 1 `/progress` (conversation `2622a95b-b67d-4b68-aebb-23daa3fc0019`). Round 1 Submission A `CHANGES_REQUESTED` was a review-reference mismatch: the review was run with Phase 4 DESIGN.md (Dashboard/Progress/Settings only) because Phase 5 skipped Gemini design (P5-D8). Owner approved Option 3: keep Submission A as `/learning/:planId`, keep Submission B approved and un-rerun, do not create a new design brief (P5-D8 remains), and correct the review context with `docs/planning/PHASE_5_REVIEW_CONTEXT.md` (applicable Phase 1/2 Learning Details requirements, Phase 5 Revision 3 hardening scope and approved visual system; explicitly noting Phase 4 DESIGN.md does not specify Learning Details). Round 2 Submission A was run with that context and returned APPROVED. `REVIEW.md` currently contains Submission A round 2 APPROVED; both verdicts recorded here.
+
+**Review capture substitution (P5-D9):** `e2e/review-capture-phase5.mjs` (`npm run capture:review:phase5 -- A|B`) uses real UI-created data via `e2e/phase4-data.mjs`, clears old PNGs from `screenshots/` and writes only `desktop.png` and `mobile.png`. A = `/learning/:planId` with HTML & CSS Fundamentals expanded; B = `/progress`; both 1440×900 and 390×844 default System theme resolved to Light. Gemini design remains skipped by owner (P5-D8) and `DESIGN.md` was not edited; `docs/planning/PHASE_5_REVIEW_CONTEXT.md` is the corrective review reference for Submission A.
+
+## P5.4 Owner approval and Priority 1 stability (2026-12-31)
+
+- Owner approved Phase 5 on **2026-12-31** following the final handoff audit and documentation consistency cleanup.
+- Phase 5 is **OWNER APPROVED / COMPLETE**.
+- **Priority 1 is officially STABLE**, as authorized by the approved project roadmap (TECHNICAL_PLAN.md section 14: Priority 1 is declared stable only after Phase 5 passes and the owner approves).
+- All Phase 0–5 implementation, decisions, test evidence (29 files / 240 unit tests; 114 Playwright tests; lint; production build with known Vite chunk warning), captures (`captures/phase-5/`, 48 PNGs) and review history (round 1 A mismatch, round 1 B APPROVED, round 2 A APPROVED using `PHASE_5_REVIEW_CONTEXT.md`) are preserved.
+- Gemini design was skipped by owner (P5-D8); Gemini review overall APPROVED. Known limitations remain documented: development-only `minimatch` advisory and Vite chunk warning are separate maintenance follow-ups (P5-D7).
+- No Priority 2 or Priority 3 feature has been started; a separate explicit owner decision is required before any Priority 2/3 work.
+- No commit or push was performed as part of this approval; working tree changes remain uncommitted.
+
+### G. Owned findings still open / notes
+
+- **Gemini review context correction (owner Option 3):** `docs/planning/PHASE_5_REVIEW_CONTEXT.md` added as the review reference for Submission A round 2; it explains P5-D8 (no Phase 5 design), that Phase 4 `DESIGN.md` covers only Dashboard/Progress/Settings and not Learning Details, and lists applicable Phase 1/2 Learning Details requirements, Phase 5 Revision 3 hardening scope and approved visual system. `DESIGN.md` untouched. Round 2 A APPROVED; overall Phase 5 review APPROVED.
+
+- No new owner decisions are currently required for the implemented fixes; if further audit finds a deliberate prior choice/wording/layout conflict, stop and ask.
+- Gemini review has been run: A `/learning/:planId` round 2 APPROVED, B `/progress` round 1 APPROVED; overall Phase 5 review status APPROVED. Gemini design skipped by owner (P5-D8).
+- P5-D7 follow-ups remain out of scope (minimatch advisory, Vite chunk warning); no dependency/lockfile change.
+- Pre-existing documentation status inconsistency in protected PHASE_1/PHASE_2 instructions remains untouched.
+
+### D. Owner decisions requested during the audit (P5-D1/4/6 — resolved; see section E)
+
+Status: resolved 2026-12-31 — owner approved exact dark-theme tokens (P5-A1), skip-to-main as in-scope P5-D1 accessibility fix (P5-A6), and review pages A `/learning/:planId`, B `/progress` with Option 3 context correction (P5-D9). The original request text below is preserved for history; implemented resolution is recorded in section E and P5.3.
+
+1. **Dark-theme token contrast values (P5-A1, P5-D4):** approve exact dark-theme token changes. Proposed candidates: `--primary: #818CF8` (from #6366F1) and `--primary-fg: #0B0F19` (or `#111827`) to keep white/ink contrast ≥4.5 on primary buttons, and `--danger: #F87171` (from #EF4444) for danger text/badges; recompute all pairs and include `--primary-hover`, focus outlines, chart bars/axes, buttons on hover. Alternative keep existing tokens and accept contrast limitation (not recommended if WCAG AA required). Cannot change tokens silently per P5-D4.
+2. **Skip-to-main link (P5-A6):** confirm adding a keyboard-focus-visible skip link (no visual change otherwise) counts as a P5-D1 accessibility defect fix; otherwise leave as accepted limitation.
+
+(Other P5-A2/A3/A4/A5/A8/A9/A10 are P5-D1-approved defect fixes within existing patterns and were implemented/reported without further owner decisions; no fix changed approved wording/layout/behavior beyond these.)
+
+
+---
+
 # SkillTrack — Phase 4 Plan (Dashboard and Progress)
 
 > **Phase 4 status: OWNER APPROVED / COMPLETE (approved 2026-12-30).** This

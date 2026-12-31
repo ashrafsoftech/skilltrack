@@ -39,6 +39,7 @@ export function RoadmapCard({ roadmap, onAdd }) {
       <div className="mt-6 flex flex-row gap-2 border-t border-border pt-4 lg:mt-auto">
         <Link
           to={`/roadmaps/${roadmap.id}`}
+          aria-label={`Preview ${roadmap.title}`}
           className={buttonClasses({
             variant: 'secondary',
             size: 'card',
@@ -47,7 +48,12 @@ export function RoadmapCard({ roadmap, onAdd }) {
         >
           Preview
         </Link>
-        <Button onClick={() => onAdd(roadmap)} size="card" className="flex-1">
+        <Button
+          onClick={() => onAdd(roadmap)}
+          size="card"
+          className="flex-1"
+          aria-label={`Add to My Learning: ${roadmap.title}`}
+        >
           Add to My Learning
         </Button>
       </div>
